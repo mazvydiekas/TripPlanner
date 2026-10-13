@@ -3,6 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Data.Contexts;
 using TripPlanner.Api.Models;
+using TripPlanner.Api.Repositories.Interfaces;
+using TripPlanner.Api.Repositories;
+using TripPlanner.Api.Services.Interfaces;
+using TripPlanner.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +17,11 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddControllers();
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
@@ -32,6 +41,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options =>
         options.SwaggerEndpoint("/openapi/v1.json", "TripPlanner API"));
 }
+
+app.MapControllers();
 
 app.MapHealthChecks("/api/health");
 
