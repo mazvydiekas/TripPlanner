@@ -13,6 +13,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             NotFoundException   => (StatusCodes.Status404NotFound, "Not found"),
             ConflictException   => (StatusCodes.Status409Conflict, "Conflict"),
             BadRequestException => (StatusCodes.Status400BadRequest, "Bad request"),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             _                   => (StatusCodes.Status500InternalServerError, "Server error")
         };
 

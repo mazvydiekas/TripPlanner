@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TripPlanner.Api.DTOs.Users;
 using TripPlanner.Api.Services.Interfaces;
@@ -5,6 +7,7 @@ using TripPlanner.Api.Services.Interfaces;
 namespace TripPlanner.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class UsersController(IUserService userService) : ControllerBase
 {
@@ -16,20 +19,16 @@ public class UsersController(IUserService userService) : ControllerBase
     public async Task<ActionResult<UserResponse>> GetById(Guid id) =>
         Ok(await userService.GetByIdAsync(id));
 
-    [HttpPost]
-    public async Task<ActionResult<UserResponse>> Create(CreateUserRequest request)
+    public async Task<ActionResult<UserResponse>> Update(Guid id, UpdateUserRequest request)
     {
-        var user = await userService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = user.Id }, user);
+        if (!IsCurrentUser(id)) return Forbid();
+        return Ok(await userService.UpdateAsync(id, request));
     }
-
-    [HttpPut("{id:guid}")]
-    public async Task<ActionResult<UserResponse>> Update(Guid id, UpdateUserRequest request) =>
-        Ok(await userService.UpdateAsync(id, request));
 
     [HttpPut("{id:guid}/password")]
     public async Task<IActionResult> ChangePassword(Guid id, ChangePasswordRequest request)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         await userService.ChangePasswordAsync(id, request);
         return NoContent();
     }
@@ -37,7 +36,11 @@ public class UsersController(IUserService userService) : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!IsCurrentUser(id)) return Forbid();
         await userService.DeleteAsync(id);
         return NoContent();
     }
+
+    private bool IsCurrentUser(Guid id) =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString();
 }
