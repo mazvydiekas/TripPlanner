@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: devpassword
       POSTGRES_DB: tripplanner
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +20,7 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: Host=db;Port=5432;Database=tripplanner;Username=tripplanner;Password=devpassword
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tripplanner;Username=tripplanner;Password=devpassword
     depends_on:
       db:
         condition: service_healthy
