@@ -9,6 +9,9 @@ public class ApplicationDbContext : DbContext
         : base(options) { }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<Day> Days => Set<Day>();
+    public DbSet<Stop> Stops => Set<Stop>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

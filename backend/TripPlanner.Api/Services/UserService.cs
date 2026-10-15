@@ -15,13 +15,13 @@ public class UserService(
     public async Task<IEnumerable<UserResponse>> GetAllAsync()
     {
         var users = await userRepository.GetAllAsync();
-        return users.Select(ToResponse);
+        return users.Select(u => u.ToResponse());
     }
 
     public async Task<UserResponse> GetByIdAsync(Guid id)
     {
         var user = await GetUserOrThrowAsync(id);
-        return ToResponse(user);
+        return user.ToResponse();
     }
 
     public async Task<UserResponse> CreateAsync(CreateUserRequest request)
@@ -39,10 +39,13 @@ public class UserService(
             Username = username,
             CreatedAt = DateTime.UtcNow
         };
+        if (request.PreferredCurrency is not null)
+            user.PreferredCurrency = UserValidator.NormalizeAndValidateCurrency(request.PreferredCurrency);
+
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
         await userRepository.AddAsync(user);
-        return ToResponse(user);
+        return user.ToResponse();
     }
 
     public async Task<UserResponse> UpdateAsync(Guid id, UpdateUserRequest request)
@@ -57,9 +60,10 @@ public class UserService(
         user.LastName = request.LastName.Trim();
         user.Username = username;
         user.UpdatedAt = DateTime.UtcNow;
+        user.PreferredCurrency = UserValidator.NormalizeAndValidateCurrency(request.PreferredCurrency);
 
         await userRepository.UpdateAsync(user);
-        return ToResponse(user);
+        return user.ToResponse();
     }
 
     public async Task ChangePasswordAsync(Guid id, ChangePasswordRequest request)
@@ -87,7 +91,4 @@ public class UserService(
     private async Task<User> GetUserOrThrowAsync(Guid id) =>
         await userRepository.GetByIdAsync(id)
             ?? throw new NotFoundException($"User with id '{id}' was not found.");
-
-    private static UserResponse ToResponse(User user) =>
-        new(user.Id, user.FirstName, user.LastName, user.Username, user.CreatedAt, user.UpdatedAt);
 }
