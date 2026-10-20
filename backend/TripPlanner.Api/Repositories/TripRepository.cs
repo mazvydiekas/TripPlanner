@@ -17,6 +17,9 @@ public class TripRepository(ApplicationDbContext db) : ITripRepository
            .Select(t => t.ToSummaryDto())
            .ToListAsync();
 
+    public Task<Trip?> GetAsync(int tripId, Guid userId) =>
+        db.Trips.FirstOrDefaultAsync(t => t.Id == tripId && t.UserId == userId);
+
     public Task<Trip?> GetWithDetailsAsync(int tripId, Guid userId) =>
         db.Trips
            .Include(t => t.Days)
@@ -31,4 +34,7 @@ public class TripRepository(ApplicationDbContext db) : ITripRepository
 
     public Task SaveChangesAsync() =>
         db.SaveChangesAsync();
+
+    public void RemoveStops(IEnumerable<Stop> stops) =>
+        db.Stops.RemoveRange(stops);
 }
