@@ -5,8 +5,8 @@ namespace TripPlanner.Api.Repositories.Interfaces;
 
 public interface ITripRepository
 {
-    Task<List<TripSummaryDto>> GetSummariesAsync(int userId);
-    Task<Trip?> GetWithDetailsAsync(int tripId, int userId);
+    Task<List<TripSummaryDto>> GetSummariesAsync(Guid userId);
+    Task<Trip?> GetWithDetailsAsync(int tripId, Guid userId);
     Task AddAsync(Trip trip);
     void Remove(Trip trip);
     Task SaveChangesAsync();
