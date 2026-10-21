@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Data.Contexts;
@@ -9,6 +10,8 @@ using TripPlanner.Api.Repositories.Interfaces;
 using TripPlanner.Api.Repositories;
 using TripPlanner.Api.Services.Interfaces;
 using TripPlanner.Api.Services;
+using TripPlanner.Api.Options;
+using TripPlanner.Api.Services.External;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +22,13 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+// TODO: add the validation for the "OpenRouteService" API (when ready)
+builder.Services.AddOptions<ExternalApisOptions>()
+    .Bind(builder.Configuration.GetSection(ExternalApisOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Geoapify.ApiKey),
+              "ExternalApis:Geoapify:ApiKey is missing. Set it with dotnet user-secrets.")
+    .ValidateOnStart();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -47,6 +57,13 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
+
+builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
