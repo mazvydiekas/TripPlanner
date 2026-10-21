@@ -22,4 +22,14 @@ public static class UserValidator
 
         return normalized;
     }
+
+    public static string NormalizeAndValidateCurrency(string currency)
+    {
+        var normalized = currency.Trim().ToUpperInvariant();
+
+        if (normalized.Length != 3 || !normalized.All(char.IsAsciiLetter))
+            throw new BadRequestException("Currency must be a 3-letter ISO code (e.g. EUR).");
+
+        return normalized;
+    }
 }

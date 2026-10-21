@@ -32,5 +32,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.CreatedAt)
             .IsRequired();
+
+        builder.Property(u => u.PreferredCurrency)
+            .HasMaxLength(3)
+            .IsRequired()
+            .HasDefaultValue("EUR");
     }
 }

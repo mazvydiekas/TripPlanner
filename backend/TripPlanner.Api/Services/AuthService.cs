@@ -24,7 +24,6 @@ public class AuthService(
             throw new UnauthorizedException("Invalid username or password.");
         }
 
-        return new UserResponse(user.Id, user.FirstName, user.LastName,
-            user.Username, user.CreatedAt, user.UpdatedAt);
+        return user.ToResponse();
     }
 }

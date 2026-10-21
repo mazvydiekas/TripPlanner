@@ -19,6 +19,7 @@ public class UsersController(IUserService userService) : ControllerBase
     public async Task<ActionResult<UserResponse>> GetById(Guid id) =>
         Ok(await userService.GetByIdAsync(id));
 
+    [HttpPut("{id:guid}")]
     public async Task<ActionResult<UserResponse>> Update(Guid id, UpdateUserRequest request)
     {
         if (!IsCurrentUser(id)) return Forbid();

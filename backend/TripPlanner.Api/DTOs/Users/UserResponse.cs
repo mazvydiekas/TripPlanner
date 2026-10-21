@@ -6,4 +6,5 @@ public record UserResponse(
     string LastName,
     string Username,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string PreferredCurrency);
