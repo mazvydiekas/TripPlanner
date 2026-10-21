@@ -58,12 +58,15 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
 
+builder.Services.AddTransient<ExternalApiErrorHandler>();
+
 builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
     client.Timeout = TimeSpan.FromSeconds(10);
-});
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
