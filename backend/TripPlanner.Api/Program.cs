@@ -58,6 +58,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
 
+builder.Services.AddMemoryCache();
 builder.Services.AddTransient<ExternalApiErrorHandler>();
 
 builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client) =>
