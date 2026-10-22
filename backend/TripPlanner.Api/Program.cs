@@ -35,6 +35,8 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -63,6 +65,14 @@ builder.Services.AddMemoryCache();
 builder.Services.AddTransient<ExternalApiErrorHandler>();
 
 builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IPlacesService, PlacesService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);

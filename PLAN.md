@@ -57,9 +57,9 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [ ] Needed by: manual trip creation in React, places, weather, the agent's first step
 
 ### A3. Places search – Geoapify (or OpenTripMap)
-- [ ] `IPlacesService` → places near a point by category
-- [ ] Map API categories to `StopCategory`
-- [ ] `GET /api/places/search?lat=&lon=&category=&radius=`
+- [x] `IPlacesService` → places near a point by category
+- [x] Map API categories to `StopCategory` (`GeoapifyCategories.ToGeoapify`)
+- [x] `GET /api/places/search?lat=&lon=&category=&radius=`
 
 ### A4. Weather – Open-Meteo (no key)
 - [ ] `IWeatherService` → daily forecast for a date range
