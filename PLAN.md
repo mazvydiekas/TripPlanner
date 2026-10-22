@@ -42,16 +42,18 @@ React ──► Controllers ──► TripService ──► TripRepository ─�
 Each service: interface + implementation + small result DTOs + an endpoint testable in Swagger.
 
 ### A1. Shared setup (once)
-- [ ] Get API keys: Geoapify, OpenRouteService
-- [ ] Store keys with `dotnet user-secrets` (never in `appsettings.json` in git)
-- [ ] Options class for API settings (base URLs, keys)
-- [ ] Typed `HttpClient` registration per service
-- [ ] Common error handling (external API down / limit reached → clear error, not a crash)
-- [ ] In-memory caching (`IMemoryCache`) for repeated lookups
+> Pattern for every new service: `Services/External/<Name>Service.cs` + interface in `Services/Interfaces`, `AddHttpClient<...>` with base URL from `ExternalApisOptions` + `.AddHttpMessageHandler<ExternalApiErrorHandler>()`, cache via `IMemoryCache.GetOrCreateAsync` with key `<service>:<normalized input>`. Note: in Docker the API needs `ExternalApis__Geoapify__ApiKey` and `ExternalApis__OpenRouteService__ApiKey` as env vars (user-secrets are not visible there).
+- [x] Get API keys: Geoapify
+- [x] OpenRouteService key (user-secrets + `.env`/compose, checked in `ValidateOnStart`) – used in A5
+- [x] Store keys with `dotnet user-secrets` (never in `appsettings.json` in git)
+- [x] Options class for API settings (base URLs, keys)
+- [x] Typed `HttpClient` registration per service
+- [x] Common error handling (external API down / limit reached → clear error, not a crash)
+- [x] In-memory caching (`IMemoryCache`) for repeated lookups
 
 ### A2. Geocoding – Geoapify
-- [ ] `IGeocodingService` → city name to coordinates, country, display name
-- [ ] `GET /api/places/geocode?text=Porto`
+- [x] `IGeocodingService` → city name to coordinates, country, display name
+- [x] `GET /api/places/geocode?text=Porto`
 - [ ] Needed by: manual trip creation in React, places, weather, the agent's first step
 
 ### A3. Places search – Geoapify (or OpenTripMap)

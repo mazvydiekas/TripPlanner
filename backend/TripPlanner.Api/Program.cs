@@ -23,11 +23,12 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// TODO: add the validation for the "OpenRouteService" API (when ready)
 builder.Services.AddOptions<ExternalApisOptions>()
     .Bind(builder.Configuration.GetSection(ExternalApisOptions.SectionName))
     .Validate(o => !string.IsNullOrWhiteSpace(o.Geoapify.ApiKey),
-              "ExternalApis:Geoapify:ApiKey is missing. Set it with dotnet user-secrets.")
+              "ExternalApis:Geoapify:ApiKey is missing. Set it with dotnet user-secrets or .env.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.OpenRouteService.ApiKey),
+              "ExternalApis:OpenRouteService:ApiKey is missing. Set it with dotnet user-secrets or .env.")
     .ValidateOnStart();
 
 builder.Services.AddControllers()
