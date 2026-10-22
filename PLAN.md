@@ -43,8 +43,9 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 
 ### A1. Shared setup (once)
 > Pattern for every new service: `Services/External/<Name>Service.cs` + interface in `Services/Interfaces`, `AddHttpClient<...>` with base URL from `ExternalApisOptions` + `.AddHttpMessageHandler<ExternalApiErrorHandler>()`, cache via `IMemoryCache.GetOrCreateAsync` with key `<service>:<normalized input>`. Note: in Docker the API needs `ExternalApis__Geoapify__ApiKey` and `ExternalApis__OpenRouteService__ApiKey` as env vars (user-secrets are not visible there).
-- [x] Get API keys: Geoapify
-- [x] OpenRouteService key (user-secrets + `.env`/compose, checked in `ValidateOnStart`) – used in A5
+> Other conventions: format coordinates/dates in URLs and cache keys with `string.Create(CultureInfo.InvariantCulture, ...)` (a European locale would write `41,14`); validate query input in the controller with `BadRequestException`; enums show as names in Swagger thanks to `ConfigureHttpJsonOptions` + `JsonStringEnumConverter` in `Program.cs`.
+- [x] Get API keys: Geoapify, OpenRouteService
+- [x] Both keys checked by `ValidateOnStart` in `Program.cs`; ORS key also in `.env` / docker-compose
 - [x] Store keys with `dotnet user-secrets` (never in `appsettings.json` in git)
 - [x] Options class for API settings (base URLs, keys)
 - [x] Typed `HttpClient` registration per service
@@ -57,14 +58,14 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [ ] Needed by: manual trip creation in React, places, weather, the agent's first step
 
 ### A3. Places search – Geoapify (or OpenTripMap)
-- [x] `IPlacesService` → places near a point by category
+- [x] `IPlacesService` → places near a point by category (Geoapify `v2/places`, unnamed places skipped, cached 24 h)
 - [x] Map API categories to `StopCategory` (`GeoapifyCategories.ToGeoapify`)
 - [x] `GET /api/places/search?lat=&lon=&category=&radius=`
 
 ### A4. Weather – Open-Meteo (no key)
-- [ ] `IWeatherService` → daily forecast for a date range
-- [ ] Handle dates beyond the ~2-week forecast range (return "no forecast")
-- [ ] `GET /api/weather?lat=&lon=&start=&end=`
+- [x] `IWeatherService` → daily forecast for a date range
+- [x] Handle dates beyond the ~2-week forecast range – Open-Meteo allows up to today + 15 days; other days return `HasForecast = false`, "No forecast yet" (cached 1 h)
+- [ ] `GET /api/weather?lat=&lon=&start=&end=` – `WeatherController` written (max 30 days); **TODO:** fix lines 31, 34, 36 (cut off when pasting), build, then test in Swagger: this week / crossing the 15-day limit / December / bad input
 
 ### A5. Routes – OpenRouteService
 - [ ] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving)

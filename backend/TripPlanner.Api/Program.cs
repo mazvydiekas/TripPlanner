@@ -80,6 +80,14 @@ builder.Services.AddHttpClient<IPlacesService, PlacesService>((sp, client) =>
 })
 .AddHttpMessageHandler<ExternalApiErrorHandler>();
 
+builder.Services.AddHttpClient<IWeatherService, WeatherService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.OpenMeteo.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
