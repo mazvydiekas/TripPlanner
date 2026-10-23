@@ -68,8 +68,8 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] `GET /api/weather?lat=&lon=&start=&end=` – max 30 days; tested in Swagger: this week / crossing the 15-day limit / December / bad input
 
 ### A5. Routes – OpenRouteService
-- [ ] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving)
-- [ ] `POST /api/routes`
+- [x] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving); `PublicTransport` → 400; ORS key sent with `TryAddWithoutValidation` (bare key fails .NET's strict `Authorization` parsing)
+- [x] `POST /api/routes` – body `{ mode, points }` (2–50 points); point not near a road (ORS 404) → 400
 
 ### A6. Currency and place details
 - [ ] `ICurrencyService` – Frankfurter (no key)
