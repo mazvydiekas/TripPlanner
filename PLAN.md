@@ -72,8 +72,8 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] `POST /api/routes` – body `{ mode, points }` (2–50 points); point not near a road (ORS 404) → 400
 
 ### A6. Currency and place details
-- [ ] `ICurrencyService` – Frankfurter (no key)
-- [ ] `IPlaceDetailsService` – Wikipedia description + photo (no key)
+- [x] `ICurrencyService` – Frankfurter (no key); `GET /api/currency/convert?amount=&from=&to=`, rate cached 12 h per pair, unsupported currency (404) → 400
+- [x] `IPlaceDetailsService` – Wikipedia description + photo (no key); `GET /api/places/details?name=&lat=&lon=`, service returns `null` (endpoint 404) for no article / disambiguation / article > 2 km away; needs a `User-Agent` header (403 without), cached 7 days
 
 ---
 

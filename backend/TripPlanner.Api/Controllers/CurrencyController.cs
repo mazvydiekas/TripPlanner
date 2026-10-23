@@ -17,15 +17,15 @@ public class CurrencyController(ICurrencyService currencyService) : ControllerBa
         [FromQuery] string from,
         [FromQuery] string to,
         CancellationToken ct)
-        {
-            if (amount < 0)
-                throw new BadRequestException("Amount cannot be negative.");
+    {
+        if (amount < 0)
+            throw new BadRequestException("Amount cannot be negative.");
 
-            if (!IsCurrencyCode(from) || !IsCurrencyCode(to))
-                throw new BadRequestException("Currencies must be 3-letter codes, e.g. EUR.");
+        if (!IsCurrencyCode(from) || !IsCurrencyCode(to))
+            throw new BadRequestException("Currencies must be 3-letter codes, e.g. EUR.");
 
-            return Ok(await currencyService.ConvertAsync(amount, from, to, ct));
-        }
+        return Ok(await currencyService.ConvertAsync(amount, from, to, ct));
+    }
 
     private static bool IsCurrencyCode(string? code) =>
         code is { Length: 3 } && code.All(char.IsAsciiLetter);

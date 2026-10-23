@@ -107,6 +107,16 @@ builder.Services.AddHttpClient<ICurrencyService, CurrencyService>((sp, client) =
 })
 .AddHttpMessageHandler<ExternalApiErrorHandler>();
 
+builder.Services.AddHttpClient<IPlaceDetailsService, PlaceDetailsService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Wikipedia.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+    // Wikimedia blocks requests without a descriptive User-Agent (403)
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("TripPlanner/0.1 (Erasmus student project; https://github.com/mazvydiekas/TripPlanner)");
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
