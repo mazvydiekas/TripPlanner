@@ -99,6 +99,14 @@ builder.Services.AddHttpClient<IRoutingService, RoutingService>((sp, client) =>
 })
 .AddHttpMessageHandler<ExternalApiErrorHandler>();
 
+builder.Services.AddHttpClient<ICurrencyService, CurrencyService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Frankfurter.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
