@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Data.Contexts;
@@ -9,6 +10,8 @@ using TripPlanner.Api.Repositories.Interfaces;
 using TripPlanner.Api.Repositories;
 using TripPlanner.Api.Services.Interfaces;
 using TripPlanner.Api.Services;
+using TripPlanner.Api.Options;
+using TripPlanner.Api.Services.External;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,9 +23,19 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
+builder.Services.AddOptions<ExternalApisOptions>()
+    .Bind(builder.Configuration.GetSection(ExternalApisOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Geoapify.ApiKey),
+              "ExternalApis:Geoapify:ApiKey is missing. Set it with dotnet user-secrets or .env.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.OpenRouteService.ApiKey),
+              "ExternalApis:OpenRouteService:ApiKey is missing. Set it with dotnet user-secrets or .env.")
+    .ValidateOnStart();
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -47,6 +60,62 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddTransient<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IPlacesService, PlacesService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IWeatherService, WeatherService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.OpenMeteo.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IRoutingService, RoutingService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.OpenRouteService.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+    // ORS takes the key in a header (not the URL), so it never shows up in logged URLs.
+    // WithoutValidation: the bare key has no "Bearer" scheme, which .NET's strict Authorization parser rejects
+    client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", apis.OpenRouteService.ApiKey);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<ICurrencyService, CurrencyService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Frankfurter.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+builder.Services.AddHttpClient<IPlaceDetailsService, PlaceDetailsService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.Wikipedia.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+    // Wikimedia blocks requests without a descriptive User-Agent (403)
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("TripPlanner/0.1 (Erasmus student project; https://github.com/mazvydiekas/TripPlanner)");
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();

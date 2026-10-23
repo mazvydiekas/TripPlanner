@@ -14,6 +14,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             ConflictException   => (StatusCodes.Status409Conflict, "Conflict"),
             BadRequestException => (StatusCodes.Status400BadRequest, "Bad request"),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
+            ExternalServiceException => (StatusCodes.Status503ServiceUnavailable, "External service unavailable"),
+            TaskCanceledException { InnerException: TimeoutException } => (StatusCodes.Status504GatewayTimeout, "External service timed out"),
             _                   => (StatusCodes.Status500InternalServerError, "Server error")
         };
 

@@ -1,0 +1,140 @@
+# TripPlanner – Development Plan
+
+How the remaining parts connect, in the order to build them. Each layer works and is tested before the next one uses it.
+
+## Architecture
+
+```
+React ──► Controllers ──► TripService ──► TripRepository ──► Database
+               │               ▲
+               │               │ saves the finished plan
+               ▼               │
+         AgentService ─────────┘
+               │ chooses tools
+               ▼
+         Tools (thin wrappers)
+               │
+               ▼
+    External services: Geocoding, Places, Weather, Routes, Currency, Wikipedia
+               │
+               ▼
+         External APIs
+```
+
+- **Database tables:** User → Trip → Day → Stop. Days and stops are managed only through `TripsController`.
+- **External API data is not stored.** It is fetched when needed. Only what ends up in a trip is kept (a chosen place becomes a `Stop`, a forecast becomes `Day.WeatherSummary`). These services need DTOs, not entities.
+
+---
+
+## ✅ Done
+
+- [x] Authentication (register, login, JWT)
+- [x] User data management (`UsersController`)
+- [x] Models: `Trip`, `Day`, `Stop`, `TripPreferences`, `BudgetLevel`, `StopCategory`
+- [x] EF configurations + migration
+- [x] Trip DTOs and mappings
+- [x] `TripRepository`, `TripService`, `TripsController` (list, get, create, update, delete)
+
+---
+
+## Phase A – External services (backend)
+
+Each service: interface + implementation + small result DTOs + an endpoint testable in Swagger.
+
+### A1. Shared setup (once)
+> Pattern for every new service: `Services/External/<Name>Service.cs` + interface in `Services/Interfaces`, `AddHttpClient<...>` with base URL from `ExternalApisOptions` + `.AddHttpMessageHandler<ExternalApiErrorHandler>()`, cache via `IMemoryCache.GetOrCreateAsync` with key `<service>:<normalized input>`. Note: in Docker the API needs `ExternalApis__Geoapify__ApiKey` and `ExternalApis__OpenRouteService__ApiKey` as env vars (user-secrets are not visible there).
+> Other conventions: format coordinates/dates in URLs and cache keys with `string.Create(CultureInfo.InvariantCulture, ...)` (a European locale would write `41,14`); validate query input in the controller with `BadRequestException`; enums show as names in Swagger thanks to `ConfigureHttpJsonOptions` + `JsonStringEnumConverter` in `Program.cs`.
+- [x] Get API keys: Geoapify, OpenRouteService
+- [x] Both keys checked by `ValidateOnStart` in `Program.cs`; ORS key also in `.env` / docker-compose
+- [x] Store keys with `dotnet user-secrets` (never in `appsettings.json` in git)
+- [x] Options class for API settings (base URLs, keys)
+- [x] Typed `HttpClient` registration per service
+- [x] Common error handling (external API down / limit reached → clear error, not a crash)
+- [x] In-memory caching (`IMemoryCache`) for repeated lookups
+
+### A2. Geocoding – Geoapify
+- [x] `IGeocodingService` → city name to coordinates, country, display name
+- [x] `GET /api/places/geocode?text=Porto`
+- [ ] Needed by: manual trip creation in React, places, weather, the agent's first step
+
+### A3. Places search – Geoapify (or OpenTripMap)
+- [x] `IPlacesService` → places near a point by category (Geoapify `v2/places`, unnamed places skipped, cached 24 h)
+- [x] Map API categories to `StopCategory` (`GeoapifyCategories.ToGeoapify`)
+- [x] `GET /api/places/search?lat=&lon=&category=&radius=`
+
+### A4. Weather – Open-Meteo (no key)
+- [x] `IWeatherService` → daily forecast for a date range
+- [x] Handle dates beyond the ~2-week forecast range – Open-Meteo allows up to today + 15 days; other days return `HasForecast = false`, "No forecast yet" (cached 1 h)
+- [x] `GET /api/weather?lat=&lon=&start=&end=` – max 30 days; tested in Swagger: this week / crossing the 15-day limit / December / bad input
+
+### A5. Routes – OpenRouteService
+- [x] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving); `PublicTransport` → 400; ORS key sent with `TryAddWithoutValidation` (bare key fails .NET's strict `Authorization` parsing)
+- [x] `POST /api/routes` – body `{ mode, points }` (2–50 points); point not near a road (ORS 404) → 400
+
+### A6. Currency and place details
+- [x] `ICurrencyService` – Frankfurter (no key); `GET /api/currency/convert?amount=&from=&to=`, rate cached 12 h per pair, unsupported currency (404) → 400
+- [x] `IPlaceDetailsService` – Wikipedia description + photo (no key); `GET /api/places/details?name=&lat=&lon=`, service returns `null` (endpoint 404) for no article / disambiguation / article > 2 km away; needs a `User-Agent` header (403 without), cached 7 days
+
+---
+
+## Phase B – The AI agent (backend)
+
+### B1. LLM client
+- [ ] Use `Microsoft.Extensions.AI` / `IChatClient` so the provider can be switched
+- [ ] Free provider (Gemini or Groq) for development, Claude optional
+- [ ] Provider and model chosen in config
+
+### B2. Tools
+- [ ] Thin wrappers over Phase A services: `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`
+- [ ] Clear names and descriptions; the LLM reads these to decide what to call
+
+### B3. Agent loop
+- [ ] Prompt + tools → LLM → run requested tools → send results back → repeat
+- [ ] Cap at ~10 rounds; log every tool call and response
+- [ ] Final answer must be JSON in the `DayDto` / `StopDto` shape
+- [ ] Validate the output; retry or fail clearly if it is malformed
+
+### B4. Saving the plan
+- [ ] `TripService.CreateFromPlanAsync` – saves the agent's plan (reuses mappings and validation)
+- [ ] The backend saves after the loop; the LLM never writes to the database
+
+### B5. Endpoints
+- [ ] `POST /api/trips/generate` – first without streaming, then stream progress ("searching places", "checking weather")
+- [ ] `POST /api/trips/{id}/replan` – same loop, with the existing trip as context
+
+### B6. Test set
+- [ ] 15–20 example prompts, including messy ones; rerun after every prompt change
+
+---
+
+## Phase C – React frontend (can start now, in parallel)
+
+Steps C1–C4 only need what already exists.
+
+- [ ] **C1.** Project setup, routing, API client that attaches the JWT token
+- [ ] **C2.** Register / login pages, logout, protected routes
+- [ ] **C3.** Trips list + create trip form (city search via the geocode endpoint)
+- [ ] **C4.** Trip view: Leaflet map with numbered markers + day-by-day timeline
+- [ ] **C5.** Manual editing: drag stops between days, reorder, add, remove → `PUT /api/trips/{id}`; routes redraw
+- [ ] **C6.** Prompt page → `/generate` with live progress
+- [ ] **C7.** Re-plan chat → `/replan`
+
+---
+
+## Phase D – Polish and extras
+
+- [ ] Costs shown in the user's preferred currency; budget summary per day / trip
+- [ ] Seeder with a demo Porto trip
+- [ ] Deployment (frontend: Vercel / Netlify; backend: Render / Azure)
+- [ ] Optional features from the project doc: packing list, sharing, export, multi-city, favourites, voice input, dark mode
+
+---
+
+## Suggested order
+
+1. **A1 → A2 → A3** (shared setup, geocoding, places)
+2. **C1 → C4** in parallel (React basics using existing endpoints)
+3. **A4 → A6** (remaining services)
+4. **B1 → B6** (agent)
+5. **C5 → C7** (editing, generation, re-planning in the UI)
+6. **D** (polish)
