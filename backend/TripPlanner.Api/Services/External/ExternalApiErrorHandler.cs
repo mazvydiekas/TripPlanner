@@ -28,9 +28,9 @@ public class ExternalApiErrorHandler(ILogger<ExternalApiErrorHandler> logger) : 
 
         throw response.StatusCode switch
         {
-            HttpStatusCode.TooManyRequests => new ExternalServiceException($"{host} request limit reached. Try again later."),
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new ExternalServiceException($"{host} rejected the API key."),
-            _ => new ExternalServiceException($"{host} returned an error ({(int)response.StatusCode}).")
+            HttpStatusCode.TooManyRequests => new ExternalServiceException($"{host} request limit reached. Try again later.", response.StatusCode),
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new ExternalServiceException($"{host} rejected the API key.", response.StatusCode),
+            _ => new ExternalServiceException($"{host} returned an error ({(int)response.StatusCode}).", response.StatusCode)
         };
     }
 }

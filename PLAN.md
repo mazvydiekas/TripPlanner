@@ -69,7 +69,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 
 ### A5. Routes – OpenRouteService
 - [ ] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving)
-- [ ] `GET /api/routes`
+- [ ] `POST /api/routes`
 
 ### A6. Currency and place details
 - [ ] `ICurrencyService` – Frankfurter (no key)

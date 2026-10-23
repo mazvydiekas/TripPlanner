@@ -88,6 +88,17 @@ builder.Services.AddHttpClient<IWeatherService, WeatherService>((sp, client) =>
 })
 .AddHttpMessageHandler<ExternalApiErrorHandler>();
 
+builder.Services.AddHttpClient<IRoutingService, RoutingService>((sp, client) =>
+{
+    var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
+    client.BaseAddress = new Uri(apis.OpenRouteService.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(10);
+    // ORS takes the key in a header (not the URL), so it never shows up in logged URLs.
+    // WithoutValidation: the bare key has no "Bearer" scheme, which .NET's strict Authorization parser rejects
+    client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", apis.OpenRouteService.ApiKey);
+})
+.AddHttpMessageHandler<ExternalApiErrorHandler>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
