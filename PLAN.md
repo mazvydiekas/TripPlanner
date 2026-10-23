@@ -65,7 +65,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 ### A4. Weather – Open-Meteo (no key)
 - [x] `IWeatherService` → daily forecast for a date range
 - [x] Handle dates beyond the ~2-week forecast range – Open-Meteo allows up to today + 15 days; other days return `HasForecast = false`, "No forecast yet" (cached 1 h)
-- [ ] `GET /api/weather?lat=&lon=&start=&end=` – `WeatherController` written (max 30 days); **TODO:** fix lines 31, 34, 36 (cut off when pasting), build, then test in Swagger: this week / crossing the 15-day limit / December / bad input
+- [x] `GET /api/weather?lat=&lon=&start=&end=` – max 30 days; tested in Swagger: this week / crossing the 15-day limit / December / bad input
 
 ### A5. Routes – OpenRouteService
 - [ ] `IRoutingService` → travel time, distance and path between stops (walking/cycling/driving)

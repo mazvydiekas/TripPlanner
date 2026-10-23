@@ -28,7 +28,7 @@ public class WeatherController(IWeatherService weatherService) : ControllerBase
             throw new BadRequestException("Longitude must be between -180 and 180.");
 
         if (start > end)
-            throw new BadRequestException("Start date mue.");
+            throw new BadRequestException("Start date must be on or before end date.");
 
         if (end.DayNumber - start.DayNumber > MaxDays)
             throw new BadRequestException($"Date range can be at most {MaxDays} days.");
