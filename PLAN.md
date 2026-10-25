@@ -82,7 +82,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 ### B1. LLM client
 - [ ] Use `Microsoft.Extensions.AI` / `IChatClient` so the provider can be switched
 - [ ] Free provider (Gemini or Groq) for development, Claude optional
-- [ ] Provider and model chosen in config
+- [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: BaseUrl, Model, ApiKey; validated on start)
 
 ### B2. Tools
 - [ ] Thin wrappers over Phase A services: `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`

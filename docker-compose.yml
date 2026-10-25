@@ -21,6 +21,7 @@ services:
     environment:
       ExternalApis__Geoapify__ApiKey: ${GEOAPIFY_API_KEY}
       ExternalApis__OpenRouteService__ApiKey: ${OPENROUTESERVICE_API_KEY}
+      Llm__ApiKey: ${LLM_API_KEY}
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=tripplanner;Username=tripplanner;Password=devpassword
     depends_on:

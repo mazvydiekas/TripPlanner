@@ -31,6 +31,17 @@ builder.Services.AddOptions<ExternalApisOptions>()
               "ExternalApis:OpenRouteService:ApiKey is missing. Set it with dotnet user-secrets or .env.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<LlmOptions>()
+    .Bind(builder.Configuration.GetSection(LlmOptions.SectionName))
+    .Validate(o => !string.IsNullOrWhiteSpace(o.ApiKey),
+              "Llm:ApiKey is missing. Set it with dotnet user-secrets or .env.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Model),
+              "Llm:Model is missing. Set it in appsettings.json.")
+    .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out _),
+              "Llm:BaseUrl must be an absolute URL, e.g. https://api.groq.com/openai/v1/.")
+    .ValidateOnStart();
+
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
