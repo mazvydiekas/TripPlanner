@@ -80,8 +80,8 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 ## Phase B – The AI agent (backend)
 
 ### B1. LLM client
-- [ ] Use `Microsoft.Extensions.AI` / `IChatClient` so the provider can be switched
-- [ ] Free provider (Gemini or Groq) for development, Claude optional
+- [x] Use `Microsoft.Extensions.AI` / `IChatClient` so the provider can be switched – one OpenAI-compatible client (`Microsoft.Extensions.AI.OpenAI`), endpoint from `Llm:BaseUrl`; temporary `GET /api/llm/ping` to test
+- [x] Free provider (Gemini or Groq) for development, Claude optional – using Gemini (`gemini-2.5-flash`); Groq returned 403 from the user's network and retired `llama-3.3-70b-versatile` (`openai/gpt-oss-120b` works there)
 - [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: BaseUrl, Model, ApiKey; validated on start)
 
 ### B2. Tools

@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.AI;
+using OpenAI;
+using System.ClientModel;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Data.Contexts;
 using TripPlanner.Api.Models;
@@ -40,7 +43,6 @@ builder.Services.AddOptions<LlmOptions>()
     .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out _),
               "Llm:BaseUrl must be an absolute URL, e.g. https://api.groq.com/openai/v1/.")
     .ValidateOnStart();
-
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -127,6 +129,17 @@ builder.Services.AddHttpClient<IPlaceDetailsService, PlaceDetailsService>((sp, c
     client.DefaultRequestHeaders.UserAgent.ParseAdd("TripPlanner/0.1 (Erasmus student project; https://github.com/mazvydiekas/TripPlanner)");
 })
 .AddHttpMessageHandler<ExternalApiErrorHandler>();
+
+// OpenAI-compatible client: switching provider (Groq, Gemini, Ollama) only changes the Llm section in config
+builder.Services.AddChatClient(sp =>
+{
+    var llm = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
+    var openAi = new OpenAIClient(
+        new ApiKeyCredential(llm.ApiKey!),
+        new OpenAIClientOptions { Endpoint = new Uri(llm.BaseUrl) });
+    return openAi.GetChatClient(llm.Model).AsIChatClient();
+})
+.UseLogging();
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
