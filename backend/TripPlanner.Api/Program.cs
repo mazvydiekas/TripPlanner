@@ -15,6 +15,7 @@ using TripPlanner.Api.Services.Interfaces;
 using TripPlanner.Api.Services;
 using TripPlanner.Api.Options;
 using TripPlanner.Api.Services.External;
+using TripPlanner.Api.Services.Agent;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -73,6 +74,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
+builder.Services.AddScoped<TripPlannerTools>();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddTransient<ExternalApiErrorHandler>();
@@ -139,6 +141,8 @@ builder.Services.AddChatClient(sp =>
         new OpenAIClientOptions { Endpoint = new Uri(llm.BaseUrl) });
     return openAi.GetChatClient(llm.Model).AsIChatClient();
 })
+// Runs the tool loop: model asks for a tool -> run it -> send the result back -> repeat (max 10 rounds)
+.UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 10)
 .UseLogging();
 
 builder.Services.AddHealthChecks();

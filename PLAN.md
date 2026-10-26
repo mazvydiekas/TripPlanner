@@ -85,7 +85,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: BaseUrl, Model, ApiKey; validated on start)
 
 ### B2. Tools
-- [ ] Thin wrappers over Phase A services: `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`
+- [ ] Thin wrappers over Phase A services (`Services/Agent/TripPlannerTools.cs`, loop via `UseFunctionInvocation`, max 10 rounds; done: geocode): `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`
 - [ ] Clear names and descriptions; the LLM reads these to decide what to call
 
 ### B3. Agent loop
