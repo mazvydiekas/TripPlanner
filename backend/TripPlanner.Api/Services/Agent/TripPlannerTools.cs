@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.AI;
+using TripPlanner.Api.DTOs.Currency;
 using TripPlanner.Api.DTOs.Places;
 using TripPlanner.Api.DTOs.Routes;
 using TripPlanner.Api.DTOs.Weather;
@@ -10,10 +11,15 @@ using TripPlanner.Api.Services.Interfaces;
 namespace TripPlanner.Api.Services.Agent;
 
 // Thin wrappers over the external services; the LLM reads the names and descriptions to decide what to call
-public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places, IWeatherService weather, IRoutingService routing)
+public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places, IWeatherService weather,
+    IRoutingService routing, IPlaceDetailsService placeDetails, ICurrencyService currency)
 {
     private const int MaxWeatherDays = 30;
     private const int MaxRoutePoints = 50;
+
+    // Place for the LLM: no placeId (useless to it) – fewer tokens per round
+    public record PlaceSummary(string Name, string Address, StopCategory Category,
+                               double Latitude, double Longitude, int? DistanceMeters);
 
     // Route summary for the LLM: no Path (thousands of coordinates the model doesn't need)
     public record RouteSummary(TravelMode Mode, double TotalKm, int TotalMinutes, List<RouteLegSummary> Legs);
@@ -33,7 +39,7 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
     [Description("Finds real places near a point by category (sights, museums, restaurants, cafes, etc.). " +
                  "Returns name, address, coordinates and distance from the point. " +
                  "Call it once per category you need, e.g. Museum, then Restaurant.")]
-    public async Task<List<PlaceResultDto>> SearchPlaces(
+    public async Task<List<PlaceSummary>> SearchPlaces(
         [Description("Latitude of the search center, e.g. from geocode")] double latitude,
         [Description("Longitude of the search center, e.g. from geocode")] double longitude,
         [Description("Kind of place to look for")] StopCategory category,
@@ -45,7 +51,10 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
         radiusMeters = Math.Clamp(radiusMeters, 100, 5000);
 
         var results = await places.SearchAsync(latitude, longitude, category, radiusMeters, ct);
-        return results.Take(10).ToList();
+        return results
+            .Take(10)
+            .Select(p => new PlaceSummary(p.Name, p.Address, p.Category, p.Latitude, p.Longitude, p.DistanceMeters))
+            .ToList();
     }
 
     [Description("Gets the daily weather forecast (summary, min/max temperature in °C, chance of rain) for a place and date range. " +
@@ -97,11 +106,49 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
                 (int)Math.Round(l.DurationSeconds / 60))).ToList());
     }
 
+    [Description("Gets a short Wikipedia description and photo URL for a specific place, e.g. a sight or museum " +
+                 "found with search_places. Returns null when there is no matching article – then just skip it. " +
+                 "Use the description for the stop's note and the image URL for its picture.")]
+    public Task<PlaceDetailsDto?> GetPlaceDetails(
+        [Description("Name of the place, exactly as returned by search_places")] string name,
+        [Description("Latitude of the place")] double latitude,
+        [Description("Longitude of the place")] double longitude,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Place name is required.");
+
+        return placeDetails.GetDetailsAsync(name, latitude, longitude, ct);
+    }
+
+    [Description("Converts an amount of money between currencies using today's exchange rate. " +
+                 "Use it to express prices or a budget in another currency.")]
+    public Task<CurrencyConversionDto> ConvertCurrency(
+        [Description("Amount to convert, e.g. 50")] decimal amount,
+        [Description("Currency to convert from, 3-letter ISO code, e.g. EUR")] string from,
+        [Description("Currency to convert to, 3-letter ISO code, e.g. USD")] string to,
+        CancellationToken ct)
+    {
+        if (amount < 0)
+            throw new ArgumentException("Amount cannot be negative.");
+
+        // Models sometimes send "eur" or " EUR"
+        from = from.Trim().ToUpperInvariant();
+        to = to.Trim().ToUpperInvariant();
+
+        if (from.Length != 3 || to.Length != 3 || !from.All(char.IsAsciiLetter) || !to.All(char.IsAsciiLetter))
+            throw new ArgumentException("Currencies must be 3-letter ISO codes, e.g. EUR.");
+
+        return currency.ConvertAsync(amount, from, to, ct);
+    }
+
     public IList<AITool> All() =>
     [
         AIFunctionFactory.Create(Geocode, "geocode"),
         AIFunctionFactory.Create(SearchPlaces, "search_places"),
         AIFunctionFactory.Create(GetWeather, "get_weather"),
         AIFunctionFactory.Create(GetRoute, "get_route"),
+        AIFunctionFactory.Create(GetPlaceDetails, "get_place_details"),
+        AIFunctionFactory.Create(ConvertCurrency, "convert_currency"),
     ];
 }

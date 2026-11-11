@@ -85,14 +85,15 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: Provider, BaseUrl, Model, ApiKey; validated on start). `Provider: Gemini` uses the native `Google.GenAI` client (Gemini 3 models need thought signatures for tool calls, which the OpenAI-compatible client drops); `OpenAICompatible` for Groq / Ollama / others. Free-tier Gemini quota is per model per day (2.5-flash: 20/day)
 
 ### B2. Tools
-- [ ] Thin wrappers over Phase A services (`Services/Agent/TripPlannerTools.cs`, loop via `UseFunctionInvocation`, max 10 rounds; `IncludeDetailedErrors` on for dev; done: geocode, search_places, get_weather, get_route – route returns a summary without Path; React gets the line from `POST /api/routes`): `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`
-- [ ] Clear names and descriptions; the LLM reads these to decide what to call
+- [x] Thin wrappers over Phase A services (`Services/Agent/TripPlannerTools.cs`, loop via `UseFunctionInvocation`, max 10 rounds; `IncludeDetailedErrors` on for dev; all 6 done; `search_places` returns `PlaceSummary` (no placeId), `get_route` a summary without Path – React gets the line from `POST /api/routes`; Gemini via native `Google.GenAI` client): `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`
+- [x] Clear names and descriptions; the LLM reads these to decide what to call (tested via `GET /api/llm/tools`, temporary)
 
 ### B3. Agent loop
 - [ ] Prompt + tools → LLM → run requested tools → send results back → repeat
 - [ ] Cap at ~10 rounds; log every tool call and response
 - [ ] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → trim tool results (drop `placeId`, fewer places)
 - [ ] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times)
+- [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
 - [ ] Final answer must be JSON in the `DayDto` / `StopDto` shape
 - [ ] Validate the output; retry or fail clearly if it is malformed
 
