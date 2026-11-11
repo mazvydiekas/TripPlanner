@@ -1,4 +1,5 @@
 using System.ClientModel;
+using Google.GenAI;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +21,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             // Errors from the LLM provider (Gemini etc.) via the OpenAI client
             ClientResultException { Status: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
             ClientResultException => (StatusCodes.Status502BadGateway, "AI service error"),
+            ApiException { StatusCode: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
+            ApiException => (StatusCodes.Status502BadGateway, "AI service error"),
             _                   => (StatusCodes.Status500InternalServerError, "Server error")
         };
 
@@ -36,6 +39,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             {
                 ClientResultException { Status: 429 } => "Too many AI requests. Wait a minute and try again.",
                 ClientResultException => "The AI service returned an error.",
+                ApiException { StatusCode: 429 } => "Too many AI requests. Wait a minute and try again.",
+                ApiException => "The AI service returned an error.",
                 _ when status == StatusCodes.Status500InternalServerError => null,
                 _ => exception.Message
             }

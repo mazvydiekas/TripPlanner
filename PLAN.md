@@ -82,7 +82,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 ### B1. LLM client
 - [x] Use `Microsoft.Extensions.AI` / `IChatClient` so the provider can be switched – one OpenAI-compatible client (`Microsoft.Extensions.AI.OpenAI`), endpoint from `Llm:BaseUrl`; temporary `GET /api/llm/ping` to test
 - [x] Free provider (Gemini or Groq) for development, Claude optional – using Gemini (`gemini-2.5-flash`); Groq returned 403 from the user's network and retired `llama-3.3-70b-versatile` (`openai/gpt-oss-120b` works there)
-- [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: BaseUrl, Model, ApiKey; validated on start)
+- [x] Provider and model chosen in config (`LlmOptions`, section `Llm`: Provider, BaseUrl, Model, ApiKey; validated on start). `Provider: Gemini` uses the native `Google.GenAI` client (Gemini 3 models need thought signatures for tool calls, which the OpenAI-compatible client drops); `OpenAICompatible` for Groq / Ollama / others. Free-tier Gemini quota is per model per day (2.5-flash: 20/day)
 
 ### B2. Tools
 - [ ] Thin wrappers over Phase A services (`Services/Agent/TripPlannerTools.cs`, loop via `UseFunctionInvocation`, max 10 rounds; `IncludeDetailedErrors` on for dev; done: geocode, search_places): `geocode`, `search_places`, `get_weather`, `get_route`, `get_place_details`, `convert_currency`

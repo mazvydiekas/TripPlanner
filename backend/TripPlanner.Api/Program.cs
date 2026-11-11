@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Http.Resilience;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.AI;
+using Google.GenAI;
 using OpenAI;
 using System.ClientModel;
 using TripPlanner.Api.Exceptions;
@@ -140,14 +141,23 @@ builder.Services.AddHttpClient<IPlaceDetailsService, PlaceDetailsService>((sp, c
 .AddHttpMessageHandler<ExternalApiErrorHandler>()
 .AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
-// OpenAI-compatible client: switching provider (Groq, Gemini, Ollama) only changes the Llm section in config
+// Provider chosen in config (Llm:Provider); everything after this only sees IChatClient
 builder.Services.AddChatClient(sp =>
 {
     var llm = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
-    var openAi = new OpenAIClient(
-        new ApiKeyCredential(llm.ApiKey!),
-        new OpenAIClientOptions { Endpoint = new Uri(llm.BaseUrl) });
-    return openAi.GetChatClient(llm.Model).AsIChatClient();
+
+    return llm.Provider switch
+    {
+        // Native Gemini API: keeps the thought signatures Gemini 3 models need for tool calls
+        LlmProviders.Gemini => new Client(apiKey: llm.ApiKey).AsIChatClient(llm.Model),
+
+        // Any OpenAI-compatible endpoint (Groq, Ollama, Gemini 2.x via /openai/...)
+        _ => new OpenAIClient(
+                new ApiKeyCredential(llm.ApiKey!),
+                new OpenAIClientOptions { Endpoint = new Uri(llm.BaseUrl) })
+            .GetChatClient(llm.Model)
+            .AsIChatClient()
+    };
 })
 // Runs the tool loop: model asks for a tool -> run it -> send the result back -> repeat (max 10 rounds)
 .UseFunctionInvocation(configure: f =>
