@@ -1,16 +1,23 @@
 using System.ComponentModel;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.DTOs.Places;
+using TripPlanner.Api.DTOs.Routes;
 using TripPlanner.Api.DTOs.Weather;
 using TripPlanner.Api.Models;
+using TripPlanner.Api.Models.Preferences;
 using TripPlanner.Api.Services.Interfaces;
 
 namespace TripPlanner.Api.Services.Agent;
 
 // Thin wrappers over the external services; the LLM reads the names and descriptions to decide what to call
-public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places, IWeatherService weather)
+public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places, IWeatherService weather, IRoutingService routing)
 {
     private const int MaxWeatherDays = 30;
+    private const int MaxRoutePoints = 50;
+
+    // Route summary for the LLM: no Path (thousands of coordinates the model doesn't need)
+    public record RouteSummary(TravelMode Mode, double TotalKm, int TotalMinutes, List<RouteLegSummary> Legs);
+    public record RouteLegSummary(int FromIndex, int ToIndex, double Km, int Minutes);
 
     [Description("Finds a city or place by name and returns its coordinates and country. " +
                 "Matches are sorted by relevance: use the first one unless the user named a specific country or region. " +
@@ -62,10 +69,39 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
         return await weather.GetDailyForecastAsync(latitude, longitude, startDate, endDate, ct);
     }
 
+    [Description("Calculates travel distance and time between places in the given order " +
+                 "(e.g. the stops of one day). Returns totals and one leg per pair of consecutive points. " +
+                 "Supported modes: Walking, Cycling, Driving (PublicTransport is not supported).")]
+    public async Task<RouteSummary> GetRoute(
+        [Description("Points in visiting order, 2-50, each with latitude and longitude (e.g. from search_places)")]
+        List<RoutePointDto> points,
+        [Description("How to travel between the points")] TravelMode mode,
+        CancellationToken ct)
+    {
+        // Controller validation ([MinLength], [Range]) doesn't run for tool calls
+        if (points is null || points.Count < 2 || points.Count > MaxRoutePoints)
+            throw new ArgumentException($"Provide between 2 and {MaxRoutePoints} points.");
+
+        if (mode == TravelMode.PublicTransport)
+            throw new ArgumentException("PublicTransport is not supported. Use Walking, Cycling or Driving.");
+
+        var route = await routing.GetRouteAsync(points, mode, ct);
+
+        return new RouteSummary(
+            route.Mode,
+            Math.Round(route.DistanceMeters / 1000, 2),
+            (int)Math.Round(route.DurationSeconds / 60),
+            route.Legs.Select(l => new RouteLegSummary(
+                l.FromIndex, l.ToIndex,
+                Math.Round(l.DistanceMeters / 1000, 2),
+                (int)Math.Round(l.DurationSeconds / 60))).ToList());
+    }
+
     public IList<AITool> All() =>
     [
         AIFunctionFactory.Create(Geocode, "geocode"),
         AIFunctionFactory.Create(SearchPlaces, "search_places"),
         AIFunctionFactory.Create(GetWeather, "get_weather"),
+        AIFunctionFactory.Create(GetRoute, "get_route"),
     ];
 }
