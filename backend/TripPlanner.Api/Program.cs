@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Http.Resilience;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.AI;
 using OpenAI;
@@ -76,6 +77,13 @@ builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<TripPlannerTools>();
 
+// Each attempt gets 10 s; slow/failed attempts (timeouts, 5xx, 429) are retried, 25 s total
+static void ConfigureResilience(HttpStandardResilienceOptions o)
+{
+    o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+    o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(25);
+}
+
 builder.Services.AddMemoryCache();
 builder.Services.AddTransient<ExternalApiErrorHandler>();
 
@@ -83,54 +91,54 @@ builder.Services.AddHttpClient<IGeocodingService, GeocodingService>((sp, client)
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 builder.Services.AddHttpClient<IPlacesService, PlacesService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Geoapify.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 builder.Services.AddHttpClient<IWeatherService, WeatherService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.OpenMeteo.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 builder.Services.AddHttpClient<IRoutingService, RoutingService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.OpenRouteService.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
     // ORS takes the key in a header (not the URL), so it never shows up in logged URLs.
     // WithoutValidation: the bare key has no "Bearer" scheme, which .NET's strict Authorization parser rejects
     client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", apis.OpenRouteService.ApiKey);
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 builder.Services.AddHttpClient<ICurrencyService, CurrencyService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Frankfurter.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 builder.Services.AddHttpClient<IPlaceDetailsService, PlaceDetailsService>((sp, client) =>
 {
     var apis = sp.GetRequiredService<IOptions<ExternalApisOptions>>().Value;
     client.BaseAddress = new Uri(apis.Wikipedia.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(10);
     // Wikimedia blocks requests without a descriptive User-Agent (403)
     client.DefaultRequestHeaders.UserAgent.ParseAdd("TripPlanner/0.1 (Erasmus student project; https://github.com/mazvydiekas/TripPlanner)");
 })
-.AddHttpMessageHandler<ExternalApiErrorHandler>();
+.AddHttpMessageHandler<ExternalApiErrorHandler>()
+.AddStandardResilienceHandler(ConfigureResilience); // added last = closest to the network, so it retries raw 5xx/429/timeouts
 
 // OpenAI-compatible client: switching provider (Groq, Gemini, Ollama) only changes the Llm section in config
 builder.Services.AddChatClient(sp =>
@@ -142,7 +150,11 @@ builder.Services.AddChatClient(sp =>
     return openAi.GetChatClient(llm.Model).AsIChatClient();
 })
 // Runs the tool loop: model asks for a tool -> run it -> send the result back -> repeat (max 10 rounds)
-.UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 10)
+.UseFunctionInvocation(configure: f =>
+{
+    f.MaximumIterationsPerRequest = 10;
+    f.IncludeDetailedErrors = true; // dev only: sends exception messages to the LLM
+})
 .UseLogging();
 
 builder.Services.AddHealthChecks();
