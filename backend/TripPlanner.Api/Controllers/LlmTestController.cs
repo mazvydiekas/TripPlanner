@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.Exceptions;
-using TripPlanner.Api.Services.Agent;
+using TripPlanner.Api.Services.Interfaces;
 
 namespace TripPlanner.Api.Controllers;
 
@@ -10,7 +10,7 @@ namespace TripPlanner.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/llm")]
-public class LlmTestController(IChatClient chatClient, TripPlannerTools tools) : ControllerBase
+public class LlmTestController(IChatClient chatClient, ITripAgent agent) : ControllerBase
 {
     [HttpGet("ping")]
     public async Task<IActionResult> Ping([FromQuery] string message, CancellationToken ct)
@@ -29,14 +29,7 @@ public class LlmTestController(IChatClient chatClient, TripPlannerTools tools) :
         if (string.IsNullOrWhiteSpace(message))
             throw new BadRequestException("Message is required.");
 
-        // The model doesn't know today's date – without this, "this weekend" becomes a guess
-        List<ChatMessage> messages =
-        [
-            new(ChatRole.System, AgentPrompts.System()),
-            new(ChatRole.User, message)
-        ];
-
-        var response = await chatClient.GetResponseAsync(messages, new ChatOptions { Tools = tools.All() }, ct);
+        var response = await agent.RunAsync(message, ct);
 
         // response.Messages holds the whole exchange, including the tool calls the model made
         var toolCalls = response.Messages

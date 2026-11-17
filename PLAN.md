@@ -93,6 +93,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [ ] Cap at ~10 rounds; log every tool call and response
 - [ ] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → trim tool results (drop `placeId`, fewer places)
 - [ ] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times)
+- [x] Scope: only trip planning; off-topic requests get "I can only help with planning trips." and no tool calls (`Services/Agent/AgentPrompts.cs`, tested incl. a jailbreak attempt)
 - [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
 - [ ] Final answer must be JSON in the `DayDto` / `StopDto` shape
 - [ ] Validate the output; retry or fail clearly if it is malformed

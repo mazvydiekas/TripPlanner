@@ -77,6 +77,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITripRepository, TripRepository>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<TripPlannerTools>();
+builder.Services.AddScoped<ITripAgent, TripAgent>();
 
 // Each attempt gets 10 s; slow/failed attempts (timeouts, 5xx, 429) are retried, 25 s total
 static void ConfigureResilience(HttpStandardResilienceOptions o)
