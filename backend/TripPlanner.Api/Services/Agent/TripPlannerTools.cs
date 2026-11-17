@@ -16,6 +16,10 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
 {
     private const int MaxWeatherDays = 30;
     private const int MaxRoutePoints = 50;
+    private const int MaxDescriptionChars = 300;
+
+    // City for the LLM: DisplayName already contains the name and the country
+    public record GeocodeSummary(string DisplayName, string CountryCode, double Latitude, double Longitude);
 
     // Place for the LLM: no placeId (useless to it) – fewer tokens per round
     public record PlaceSummary(string Name, string Address, StopCategory Category,
@@ -25,15 +29,21 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
     public record RouteSummary(TravelMode Mode, double TotalKm, int TotalMinutes, List<RouteLegSummary> Legs);
     public record RouteLegSummary(int FromIndex, int ToIndex, double Km, int Minutes);
 
+    // Place details for the LLM: shortened description + photo; Title and PageUrl aren't needed
+    public record PlaceDetailsSummary(string Description, string? ImageUrl);
+
     [Description("Finds a city or place by name and returns its coordinates and country. " +
                 "Matches are sorted by relevance: use the first one unless the user named a specific country or region. " +
                 "Call this first: the other tools need latitude and longitude.")]
-    public async Task<List<GeocodeResultDto>> Geocode(
+    public async Task<List<GeocodeSummary>> Geocode(
         [Description("City or place name, e.g. 'Porto' or 'Porto, Portugal'")] string text,
         CancellationToken ct)
     {
         var results = await geocoding.SearchAsync(text, ct);
-        return results.Take(3).ToList(); // fewer results = fewer tokens
+        return results
+            .Take(3) // fewer results = fewer tokens
+            .Select(r => new GeocodeSummary(r.DisplayName, r.CountryCode, Round(r.Latitude), Round(r.Longitude)))
+            .ToList();
     }
 
     [Description("Finds real places near a point by category (sights, museums, restaurants, cafes, etc.). " +
@@ -53,7 +63,8 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
         var results = await places.SearchAsync(latitude, longitude, category, radiusMeters, ct);
         return results
             .Take(10)
-            .Select(p => new PlaceSummary(p.Name, p.Address, p.Category, p.Latitude, p.Longitude, p.DistanceMeters))
+            .Select(p => new PlaceSummary(p.Name, p.Address, p.Category,
+                Round(p.Latitude), Round(p.Longitude), p.DistanceMeters))
             .ToList();
     }
 
@@ -109,7 +120,7 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
     [Description("Gets a short Wikipedia description and photo URL for a specific place, e.g. a sight or museum " +
                  "found with search_places. Returns null when there is no matching article – then just skip it. " +
                  "Use the description for the stop's note and the image URL for its picture.")]
-    public Task<PlaceDetailsDto?> GetPlaceDetails(
+    public async Task<PlaceDetailsSummary?> GetPlaceDetails(
         [Description("Name of the place, exactly as returned by search_places")] string name,
         [Description("Latitude of the place")] double latitude,
         [Description("Longitude of the place")] double longitude,
@@ -118,7 +129,24 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Place name is required.");
 
-        return placeDetails.GetDetailsAsync(name, latitude, longitude, ct);
+        var details = await placeDetails.GetDetailsAsync(name, latitude, longitude, ct);
+        if (details is null)
+            return null;
+
+        return new PlaceDetailsSummary(Shorten(details.Description, MaxDescriptionChars), details.ImageUrl);
+    }
+
+    // 5 decimals ≈ 1 m – more precision is just extra tokens
+    private static double Round(double coordinate) => Math.Round(coordinate, 5);
+
+    // Cuts at the last space before the limit so words aren't split
+    private static string Shorten(string text, int maxChars)
+    {
+        if (text.Length <= maxChars)
+            return text;
+
+        var cut = text.LastIndexOf(' ', maxChars);
+        return text[..(cut > 0 ? cut : maxChars)] + "…";
     }
 
     [Description("Converts an amount of money between currencies using today's exchange rate. " +

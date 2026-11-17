@@ -89,10 +89,10 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Clear names and descriptions; the LLM reads these to decide what to call (tested via `GET /api/llm/tools`, temporary)
 
 ### B3. Agent loop
-- [ ] Prompt + tools → LLM → run requested tools → send results back → repeat
-- [ ] Cap at ~10 rounds; log every tool call and response
-- [ ] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → trim tool results (drop `placeId`, fewer places)
-- [ ] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times)
+- [x] Prompt + tools → LLM → run requested tools → send results back → repeat (`UseFunctionInvocation`; wrapped in `ITripAgent` / `Services/Agent/TripAgent.cs`)
+- [x] Cap at ~10 rounds; log every tool call and response (`TripAgent` logs one line per tool call with result size or error, plus time / rounds / tokens; noisy HTTP, Polly and M.E.AI logs set to Warning)
+- [x] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → prompt asks for independent tool calls in the same step; tool results trimmed (geocode without duplicate name/country, coordinates rounded to 5 decimals, place details = description ≤ 300 chars + image only). "One day in Porto, 2 museums + lunch + walking route": 17,144 → 13,205 tokens (−23%), 5 LLM rounds
+- [ ] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times) – **next session starts here**: Step 6 = rewrite `AgentPrompts.System()` as a raw string literal (`$"""…"""`, sections Scope / Tools and facts / Behaviour) and add the two rules; test with "One day in Xyzzyville: museums and lunch", "Half a day in Porto: 2 sights and how to get between them by metro", "Weather in Vilnius this weekend". Then Step 7 = final answer as JSON (`DayDto` / `StopDto`)
 - [x] Scope: only trip planning; off-topic requests get "I can only help with planning trips." and no tool calls (`Services/Agent/AgentPrompts.cs`, tested incl. a jailbreak attempt)
 - [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
 - [ ] Final answer must be JSON in the `DayDto` / `StopDto` shape
