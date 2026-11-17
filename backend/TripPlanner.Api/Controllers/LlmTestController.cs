@@ -32,11 +32,7 @@ public class LlmTestController(IChatClient chatClient, TripPlannerTools tools) :
         // The model doesn't know today's date – without this, "this weekend" becomes a guess
         List<ChatMessage> messages =
         [
-            new(ChatRole.System,
-                $"Today is {DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}. " +
-                "Always use the tools for places, weather, routes, place details and prices – never answer these from memory. " +
-                "If a tool returns an error, tell the user what failed instead of guessing. " +
-                "Do not ask follow-up questions; if a place is ambiguous, pick the best match and mention which one you used."),
+            new(ChatRole.System, AgentPrompts.System()),
             new(ChatRole.User, message)
         ];
 
