@@ -45,7 +45,7 @@ public class LlmTestController(IChatClient chatClient, ITripAgent agent) : Contr
 
         return Ok(new
         {
-            response.Text,
+            Plan = response.Result,
             Tokens = response.Usage?.TotalTokenCount,
             ToolCalls = toolCalls,
             ToolResults = toolResults

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.Services.Interfaces;
+using TripPlanner.Api.DTOs.Agent;
 
 namespace TripPlanner.Api.Services.Agent;
 
@@ -9,21 +10,22 @@ namespace TripPlanner.Api.Services.Agent;
 // is done by UseFunctionInvocation, configured in Program.cs.
 public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<TripAgent> logger) : ITripAgent
 {
-    public async Task<ChatResponse> RunAsync(string userPrompt, CancellationToken ct)
-    {
-        List<ChatMessage> messages =
-        [
-            new(ChatRole.System, AgentPrompts.System()),
-            new(ChatRole.User, userPrompt)
-        ];
+    public async Task<ChatResponse<AgentPlan>> RunAsync(string userPrompt, CancellationToken ct)
+        {
+            List<ChatMessage> messages =
+            [
+                new(ChatRole.System, AgentPrompts.System()),
+                new(ChatRole.User, userPrompt)
+            ];
 
-        var stopwatch = Stopwatch.StartNew();
-        var response = await chatClient.GetResponseAsync(messages, new ChatOptions { Tools = tools.All() }, ct);
-        stopwatch.Stop();
+            var stopwatch = Stopwatch.StartNew();
+            // <AgentPlan>: sends a JSON schema of AgentPlan as the response format; the tool loop still runs first
+            var response = await chatClient.GetResponseAsync<AgentPlan>(messages, new ChatOptions { Tools = tools.All() }, cancellationToken: ct);
+            stopwatch.Stop();
 
-        LogRun(userPrompt, response, stopwatch.Elapsed);
-        return response;
-    }
+            LogRun(userPrompt, response, stopwatch.Elapsed);
+            return response;
+        }
 
     // One line per tool call + a summary line, so a run can be followed in the console
     private void LogRun(string userPrompt, ChatResponse response, TimeSpan elapsed)

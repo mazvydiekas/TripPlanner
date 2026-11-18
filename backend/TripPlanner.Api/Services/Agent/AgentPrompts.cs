@@ -39,8 +39,7 @@ public static class AgentPrompts
             - If there is no plan (off-topic request, place not found), leave "days" empty and
               explain in "message".
             - Use only places returned by search_places, with their exact name and coordinates.
-            - Dates are yyyy-MM-dd, times are HH:mm:ss (e.g. 09:30:00). If the user gives no dates, start tomorrow.
-            - Number days and stops with "order" starting at 1; leave "id" null.
+            - Dates are yyyy-MM-dd, times are 24-hour HH:mm (e.g. 09:30). If the user gives no dates, start tomorrow.
             - Fill "weatherSummary" only from get_weather; "estimatedCost" only from tool data, otherwise null.
             """;
     }
