@@ -1,0 +1,89 @@
+using System.Globalization;
+using TripPlanner.Api.DTOs.Agent;
+using TripPlanner.Api.DTOs.Trips;
+
+namespace TripPlanner.Api.Services.Agent;
+
+// Checks the agent's plan and converts it to trip DTOs.
+// Validate collects every problem (not just the first) so the list can be sent back to the LLM to fix.
+public static class AgentPlanConverter
+{
+    private const string TimeFormat = "HH:mm";
+
+    public static List<string> Validate(AgentPlan plan)
+    {
+        var errors = new List<string>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        if (string.IsNullOrWhiteSpace(plan.Message))
+            errors.Add("\"message\" is empty.");
+
+        DateOnly? previousDate = null;
+        for (var d = 0; d < plan.Days.Count; d++)
+        {
+            var day = plan.Days[d];
+            var dayPath = $"days[{d}]";
+
+            if (day.Date < today)
+                errors.Add($"{dayPath}.date {day.Date:yyyy-MM-dd} is in the past.");
+            if (previousDate is not null && day.Date <= previousDate)
+                errors.Add($"{dayPath}.date must be later than the previous day.");
+            if (day.WeatherSummary?.Length > 200)
+                errors.Add($"{dayPath}.weatherSummary is longer than 200 characters.");
+            previousDate = day.Date;
+
+            TimeOnly? previousEnd = null;
+            for (var s = 0; s < day.Stops.Count; s++)
+            {
+                var stop = day.Stops[s];
+                var stopPath = $"{dayPath}.stops[{s}]";
+
+                if (string.IsNullOrWhiteSpace(stop.Name) || stop.Name.Length > 200)
+                    errors.Add($"{stopPath}.name must be 1–200 characters.");
+                if (stop.Latitude is < -90 or > 90 || stop.Longitude is < -180 or > 180)
+                    errors.Add($"{stopPath} has invalid coordinates.");
+                if (stop.DurationMinutes is < 1 or > 1440)
+                    errors.Add($"{stopPath}.durationMinutes must be 1–1440.");
+                if (stop.EstimatedCost < 0)
+                    errors.Add($"{stopPath}.estimatedCost cannot be negative.");
+                if (stop.Note?.Length > 1000)
+                    errors.Add($"{stopPath}.note is longer than 1000 characters.");
+                if (stop.ImageUrl?.Length > 1000)
+                    errors.Add($"{stopPath}.imageUrl is longer than 1000 characters.");
+
+                if (!TimeOnly.TryParseExact(stop.StartTime, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+                {
+                    errors.Add($"{stopPath}.startTime \"{stop.StartTime}\" is not in {TimeFormat} format.");
+                    continue;
+                }
+                if (previousEnd > start)
+                    errors.Add($"{stopPath} starts at {start:HH:mm}, before the previous stop ends ({previousEnd:HH:mm}).");
+                previousEnd = start.AddMinutes(stop.DurationMinutes);
+            }
+        }
+
+        return errors;
+    }
+
+    // Call only when Validate returned no errors (it relies on StartTime being valid)
+    public static List<DayDto> ToDays(AgentPlan plan) =>
+        plan.Days.Select((day, d) => new DayDto(
+                Id: null,
+                Date: day.Date,
+                Order: d + 1,
+                WeatherSummary: day.WeatherSummary,
+                Stops: day.Stops.Select((stop, s) => new StopDto(
+                        Id: null,
+                        Name: stop.Name,
+                        Latitude: stop.Latitude,
+                        Longitude: stop.Longitude,
+                        Category: stop.Category,
+                        StartTime: TimeOnly.ParseExact(stop.StartTime, TimeFormat, CultureInfo.InvariantCulture),
+                        DurationMinutes: stop.DurationMinutes,
+                        Note: stop.Note,
+                        EstimatedCost: stop.EstimatedCost,
+                        ImageUrl: stop.ImageUrl,
+                        Order: s + 1))
+                    .ToList()))
+            .ToList();
+}

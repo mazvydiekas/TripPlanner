@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.Exceptions;
+using TripPlanner.Api.Services.Agent;
 using TripPlanner.Api.Services.Interfaces;
 
 namespace TripPlanner.Api.Controllers;
@@ -43,9 +44,14 @@ public class LlmTestController(IChatClient chatClient, ITripAgent agent) : Contr
                 ? $"ERROR: {r.Exception.Message}"
                 : r.Result?.ToString());
 
+        var plan = response.Result;
+        var errors = AgentPlanConverter.Validate(plan);
+
         return Ok(new
         {
-            Plan = response.Result,
+            plan.Message,
+            Errors = errors,
+            Days = errors.Count == 0 ? AgentPlanConverter.ToDays(plan) : null,
             Tokens = response.Usage?.TotalTokenCount,
             ToolCalls = toolCalls,
             ToolResults = toolResults
