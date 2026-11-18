@@ -8,7 +8,7 @@ namespace TripPlanner.Api.Services;
 
 public class TripService(ITripRepository tripRepository) : ITripService
 {
-    private const int MaxTripDays = 30;
+    public const int MaxTripDays = 30;
 
     public Task<List<TripSummaryDto>> GetMyTripsAsync(Guid userId) =>
         tripRepository.GetSummariesAsync(userId);

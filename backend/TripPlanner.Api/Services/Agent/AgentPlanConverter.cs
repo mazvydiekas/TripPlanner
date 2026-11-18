@@ -18,6 +18,21 @@ public static class AgentPlanConverter
         if (string.IsNullOrWhiteSpace(plan.Message))
             errors.Add("\"message\" is empty.");
 
+        // Trip-level fields are only needed when there is a plan to save
+        if (plan.Days.Count > 0)
+        {
+            if (string.IsNullOrWhiteSpace(plan.Title) || plan.Title.Length > 200)
+                errors.Add("\"title\" must be 1–200 characters.");
+            if (string.IsNullOrWhiteSpace(plan.City) || plan.City.Length > 100)
+                errors.Add("\"city\" must be 1–100 characters.");
+            if (plan.Latitude is null or < -90 or > 90 || plan.Longitude is null or < -180 or > 180)
+                errors.Add("\"latitude\" / \"longitude\" of the city are missing or invalid.");
+            if (plan.LocalCurrency is not null && (plan.LocalCurrency.Length != 3 || !plan.LocalCurrency.All(char.IsAsciiLetter)))
+                errors.Add($"\"localCurrency\" \"{plan.LocalCurrency}\" is not a 3-letter currency code.");
+            if (plan.Days.Count > TripService.MaxTripDays)
+                errors.Add($"A trip can be at most {TripService.MaxTripDays} days long.");
+        }
+
         DateOnly? previousDate = null;
         for (var d = 0; d < plan.Days.Count; d++)
         {
@@ -26,8 +41,9 @@ public static class AgentPlanConverter
 
             if (day.Date < today)
                 errors.Add($"{dayPath}.date {day.Date:yyyy-MM-dd} is in the past.");
-            if (previousDate is not null && day.Date <= previousDate)
-                errors.Add($"{dayPath}.date must be later than the previous day.");
+            // A trip is a continuous date range (StartDate..EndDate), so days can't skip dates
+            if (previousDate is not null && day.Date != previousDate.Value.AddDays(1))
+                errors.Add($"{dayPath}.date must be the day after the previous day (days must be consecutive).");
             if (day.WeatherSummary?.Length > 200)
                 errors.Add($"{dayPath}.weatherSummary is longer than 200 characters.");
             previousDate = day.Date;
@@ -65,8 +81,19 @@ public static class AgentPlanConverter
         return errors;
     }
 
-    // Call only when Validate returned no errors (it relies on StartTime being valid)
-    public static List<DayDto> ToDays(AgentPlan plan) =>
+    // Call only when Validate returned no errors. Null when the agent made no plan.
+    public static GeneratedTrip? ToTrip(AgentPlan plan) =>
+        plan.Days.Count == 0
+            ? null
+            : new GeneratedTrip(
+                plan.Title!,
+                plan.City!,
+                plan.Latitude!.Value,
+                plan.Longitude!.Value,
+                plan.LocalCurrency?.ToUpperInvariant() ?? "EUR",
+                ToDays(plan));
+
+    private static List<DayDto> ToDays(AgentPlan plan) =>
         plan.Days.Select((day, d) => new DayDto(
                 Id: null,
                 Date: day.Date,

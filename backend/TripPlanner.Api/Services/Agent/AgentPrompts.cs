@@ -39,6 +39,9 @@ public static class AgentPrompts
             - Answer with the JSON plan only. Put a short summary for the user in "message".
             - If there is no plan (off-topic request, place not found), leave "days" empty and
               explain in "message".
+            - When there is a plan, fill "title", "city", "latitude" and "longitude" (the city's
+              coordinates from geocode) and "localCurrency" (e.g. EUR); otherwise leave them null.
+            - Days must be consecutive dates (no gaps), at most 30 days.
             - Use only places returned by search_places, with their exact name and coordinates.
             - Dates are yyyy-MM-dd, times are 24-hour HH:mm (e.g. 09:30). If the user gives no dates, start tomorrow.
             - Fill "weatherSummary" only from get_weather; "estimatedCost" only from tool data, otherwise null.

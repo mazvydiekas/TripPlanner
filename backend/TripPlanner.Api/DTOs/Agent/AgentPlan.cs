@@ -6,6 +6,16 @@ namespace TripPlanner.Api.DTOs.Agent;
 public record AgentPlan(
     [property: Description("Short answer for the user: a summary of the plan, or why there is no plan (off-topic, place not found, data not available).")]
     string Message,
+    [property: Description("Short trip title, e.g. \"One day in Porto\". Null if there is no plan.")]
+    string? Title,
+    [property: Description("Destination city name as returned by geocode. Null if there is no plan.")]
+    string? City,
+    [property: Description("City latitude from geocode. Null if there is no plan.")]
+    double? Latitude,
+    [property: Description("City longitude from geocode. Null if there is no plan.")]
+    double? Longitude,
+    [property: Description("ISO 4217 code of the currency used at the destination, e.g. EUR. Null if there is no plan.")]
+    string? LocalCurrency,
     [property: Description("The itinerary, one entry per day in order. Empty if there is no plan.")]
     List<AgentDay> Days);
 

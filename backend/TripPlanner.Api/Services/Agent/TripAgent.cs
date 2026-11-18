@@ -41,7 +41,7 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
             if (errors.Count == 0)
             {
                 LogRun(userPrompt, messages, usage, stopwatch.Elapsed);
-                return new AgentRunResult(plan!.Message, AgentPlanConverter.ToDays(plan), messages, usage);
+                return new AgentRunResult(plan!.Message, AgentPlanConverter.ToTrip(plan), messages, usage);
             }
 
             logger.LogWarning("Agent plan rejected (attempt {Attempt}): {Errors}", attempt + 1, string.Join(" | ", errors));
