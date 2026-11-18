@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.Exceptions;
-using TripPlanner.Api.Services.Agent;
 using TripPlanner.Api.Services.Interfaces;
 
 namespace TripPlanner.Api.Controllers;
@@ -30,29 +29,25 @@ public class LlmTestController(IChatClient chatClient, ITripAgent agent) : Contr
         if (string.IsNullOrWhiteSpace(message))
             throw new BadRequestException("Message is required.");
 
-        var response = await agent.RunAsync(message, ct);
+        var result = await agent.RunAsync(message, ct);
 
-        // response.Messages holds the whole exchange, including the tool calls the model made
-        var toolCalls = response.Messages
+        // The whole exchange, including the tool calls the model made
+        var toolCalls = result.Conversation
             .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
             .Select(c => $"{c.Name}({string.Join(", ", c.Arguments ?? new Dictionary<string, object?>())})");
 
         // What each tool returned (or the exception it threw) – shows why the model answered the way it did
-        var toolResults = response.Messages
+        var toolResults = result.Conversation
             .SelectMany(m => m.Contents.OfType<FunctionResultContent>())
             .Select(r => r.Exception is not null
                 ? $"ERROR: {r.Exception.Message}"
                 : r.Result?.ToString());
 
-        var plan = response.Result;
-        var errors = AgentPlanConverter.Validate(plan);
-
         return Ok(new
         {
-            plan.Message,
-            Errors = errors,
-            Days = errors.Count == 0 ? AgentPlanConverter.ToDays(plan) : null,
-            Tokens = response.Usage?.TotalTokenCount,
+            result.Message,
+            result.Days,
+            Tokens = result.Usage.TotalTokenCount,
             ToolCalls = toolCalls,
             ToolResults = toolResults
         });

@@ -10,3 +10,4 @@ public class ExternalServiceException(string message, HttpStatusCode? statusCode
 {
     public HttpStatusCode? StatusCode { get; } = statusCode;
 }
+public class AgentOutputException(string message) : Exception(message);

@@ -96,7 +96,12 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Scope: only trip planning; off-topic requests get "I can only help with planning trips." and no tool calls (`Services/Agent/AgentPrompts.cs`, tested incl. a jailbreak attempt)
 - [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
 - [x] Final answer must be JSON – `GetResponseAsync<AgentPlan>` (schema sent as response format, tool loop still runs). Own output DTOs in `DTOs/Agent/AgentPlan.cs` (`AgentPlan` / `AgentDay` / `AgentStop`, no Id/Order, `StartTime` as `"HH:mm"` string – the schema for `TimeOnly` is `format: time`, so Gemini wrote `"09:30:00Z"`, which `TimeOnly` can't parse). Porto test: 5 rounds, 15,104 tokens. Seen: stops in a zigzag order (lunch next to the first museum but visited last), route summary not in the output – check in B6
-- [ ] Validate the output; retry or fail clearly if it is malformed
+- [x] Validate the output; retry or fail clearly if it is malformed – `Services/Agent/AgentPlanConverter.cs`: `Validate` collects all problems (past/unordered dates, HH:mm times, overlapping stops, coordinates, lengths), `ToDays` maps to `DayDto` / `StopDto` (`Order` from list position, `Id` null). `TripAgent` uses `TryGetResult`; on bad JSON or validation errors it sends the problems back once (`MaxCorrections = 1`, earlier tool results stay in the conversation), then throws `AgentOutputException` → 502 "Invalid AI plan". Returns `AgentRunResult` (Message, Days, Conversation, Usage summed over attempts). Tested: Porto plan OK (15,122 tokens); "last Monday" → rejected on attempt 1 as expected
+- [ ] **Next session starts here** – retest after Gemini's "high demand" 503s are over:
+  - "One day in Porto last Monday" – the correction request itself hit Gemini 503 → 502; check that the corrected answer comes back (future date or empty `days`) and note its token cost
+  - "Write me a poem" – with JSON output the model called `geocode("Write me a poem")` before refusing (3,274 tokens, 2 rounds). Scope rule rewritten (decide before any tool, fill `message` / empty `days`), not yet tested – expect 0 tool calls, 1 round
+  - Optional: map Gemini `ApiException { StatusCode: 503 }` to 503 "AI service is busy, try again" in `GlobalExceptionHandler` (now 502 "AI service error")
+  - Then B4
 
 ### B4. Saving the plan
 - [ ] `TripService.CreateFromPlanAsync` – saves the agent's plan (reuses mappings and validation)

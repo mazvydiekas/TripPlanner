@@ -12,8 +12,9 @@ public static class AgentPrompts
             ## Scope
             - Only handle requests about travel: destinations, places to visit, itineraries,
               weather at a destination, routes, and travel costs.
-            - If a request is not about planning a trip, do not answer it and do not call any tools.
-              Reply only: "I can only help with planning trips."
+            - Decide this before calling any tool. If a request is not about planning a trip, call no
+              tools at all (not even geocode) and answer right away with "message" set to
+              "I can only help with planning trips." and "days" empty.
 
             ## Tools and facts
             - Always use the tools for places, weather, routes, place details and prices.
