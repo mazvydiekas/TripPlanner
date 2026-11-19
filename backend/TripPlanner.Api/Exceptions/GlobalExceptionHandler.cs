@@ -35,8 +35,10 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             AgentOutputException => (StatusCodes.Status502BadGateway, "Invalid AI plan"),
             TaskCanceledException { InnerException: TimeoutException } => (StatusCodes.Status504GatewayTimeout, "External service timed out"),
             ClientResultException { Status: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
+            ClientResultException { Status: 503 } => (StatusCodes.Status503ServiceUnavailable, "AI service is busy"),
             ClientResultException => (StatusCodes.Status502BadGateway, "AI service error"),
             ApiException { StatusCode: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
+            ApiException { StatusCode: 503 } => (StatusCodes.Status503ServiceUnavailable, "AI service is busy"),
             ApiException => (StatusCodes.Status502BadGateway, "AI service error"),
             _                   => (StatusCodes.Status500InternalServerError, "Server error")
         };
@@ -49,8 +51,10 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             Detail = exception switch
             {
                 ClientResultException { Status: 429 } => "Too many AI requests. Wait a minute and try again.",
+                ClientResultException { Status: 503 } => "The AI service is overloaded right now. Try again in a minute.",
                 ClientResultException => "The AI service returned an error.",
                 ApiException { StatusCode: 429 } => "Too many AI requests. Wait a minute and try again.",
+                ApiException { StatusCode: 503 } => "The AI service is overloaded right now. Try again in a minute.",
                 ApiException => "The AI service returned an error.",
                 _ when status == StatusCodes.Status500InternalServerError => null,
                 _ => exception.Message
