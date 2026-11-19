@@ -31,7 +31,7 @@ public class TripsController(ITripService tripService, ITripAgent agent) : Contr
     [HttpPost("generate")]
     public async Task<ActionResult<GenerateTripResponse>> Generate(GenerateTripRequest request, CancellationToken ct)
     {
-        var result = await agent.RunAsync(request.Prompt, ct);
+        var result = await agent.RunAsync(request.Prompt, null, ct);
 
         // No plan (off-topic request, place not found, past dates...) → nothing is saved
         if (result.Trip is null)

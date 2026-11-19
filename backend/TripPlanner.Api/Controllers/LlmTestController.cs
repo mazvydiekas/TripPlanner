@@ -29,7 +29,8 @@ public class LlmTestController(IChatClient chatClient, ITripAgent agent) : Contr
         if (string.IsNullOrWhiteSpace(message))
             throw new BadRequestException("Message is required.");
 
-        var result = await agent.RunAsync(message, ct);
+        var progress = new List<string>();
+        var result = await agent.RunAsync(message, p => { progress.Add(p); return Task.CompletedTask; }, ct);
 
         // The whole exchange, including the tool calls the model made
         var toolCalls = result.Conversation
@@ -47,6 +48,7 @@ public class LlmTestController(IChatClient chatClient, ITripAgent agent) : Contr
         {
             result.Message,
             result.Trip,
+            Progress = progress,
             Tokens = result.Usage.TotalTokenCount,
             ToolCalls = toolCalls,
             ToolResults = toolResults
