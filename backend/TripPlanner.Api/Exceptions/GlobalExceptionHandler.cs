@@ -10,6 +10,21 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        var problem = ToProblemDetails(exception);
+
+        if (problem.Status >= StatusCodes.Status500InternalServerError)
+            logger.LogError(exception, "Unhandled exception");
+
+        httpContext.Response.StatusCode = problem.Status!.Value;
+        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
+
+        return true;
+    }
+
+    // Also used by streaming endpoints: once a stream has started, the status code can't change,
+    // so they send this as an "error" event instead
+    public static ProblemDetails ToProblemDetails(Exception exception)
+    {
         var (status, title) = exception switch
         {
             NotFoundException   => (StatusCodes.Status404NotFound, "Not found"),
@@ -26,11 +41,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             _                   => (StatusCodes.Status500InternalServerError, "Server error")
         };
 
-        if (status >= StatusCodes.Status500InternalServerError)
-            logger.LogError(exception, "Unhandled exception");
-
-        httpContext.Response.StatusCode = status;
-        await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        return new ProblemDetails
         {
             Status = status,
             Title = title,
@@ -44,8 +55,6 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
                 _ when status == StatusCodes.Status500InternalServerError => null,
                 _ => exception.Message
             }
-        }, cancellationToken);
-
-        return true;
+        };
     }
 }
