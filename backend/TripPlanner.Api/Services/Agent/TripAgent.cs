@@ -14,16 +14,20 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
     // How many times the LLM may fix an invalid plan. Each fix resends the whole conversation (~10–15k tokens).
     private const int MaxCorrections = 1;
 
-    public async Task<AgentRunResult> RunAsync(string userPrompt, CancellationToken ct)
+    public async Task<AgentRunResult> RunAsync(string userPrompt, Func<string, Task>? onProgress, CancellationToken ct)
     {
+        onProgress ??= _ => Task.CompletedTask;   // so the code below never checks for null
+
         List<ChatMessage> messages =
         [
             new(ChatRole.System, AgentPrompts.System()),
             new(ChatRole.User, userPrompt)
         ];
-        var options = new ChatOptions { Tools = tools.All() };
+        var options = new ChatOptions { Tools = WithProgress(tools.All(), onProgress) };
         var usage = new UsageDetails();
         var stopwatch = Stopwatch.StartNew();
+
+        await onProgress(AgentProgressMessages.Started);
 
         for (var attempt = 0; ; attempt++)
         {
@@ -32,6 +36,8 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
             messages.AddMessages(response);   // keep tool calls/results, so a correction doesn't need to call tools again
             if (response.Usage is not null)
                 usage.Add(response.Usage);
+
+            await onProgress(AgentProgressMessages.Checking);
 
             // TryGetResult: false if the JSON doesn't match AgentPlan (instead of throwing like .Result)
             List<string> errors = response.TryGetResult(out var plan)
@@ -53,11 +59,16 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
             }
 
             // Send the problems back and let the LLM fix its own answer
+            await onProgress(AgentProgressMessages.Fixing);
             messages.Add(new ChatMessage(ChatRole.User,
                 "Your plan has these problems:\n- " + string.Join("\n- ", errors) +
                 "\nReturn the corrected plan in the same JSON format. Call tools again only if you need new data."));
         }
     }
+
+    // Every tool gets the progress wrapper; the model sees the same tools as before
+    private static List<AITool> WithProgress(IList<AITool> all, Func<string, Task> onProgress) =>
+        all.Select(t => t is AIFunction f ? new ProgressAIFunction(f, onProgress) : t).ToList();
 
     // One line per tool call + a summary line, so a run can be followed in the console
     private void LogRun(string userPrompt, List<ChatMessage> messages, UsageDetails usage, TimeSpan elapsed)

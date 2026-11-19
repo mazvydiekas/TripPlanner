@@ -4,5 +4,6 @@ namespace TripPlanner.Api.Services.Interfaces;
 
 public interface ITripAgent
 {
-    Task<AgentRunResult> RunAsync(string userPrompt, CancellationToken ct);
+    // onProgress: called with short status texts while the agent works (null = no progress)
+    Task<AgentRunResult> RunAsync(string userPrompt, Func<string, Task>? onProgress, CancellationToken ct);
 }

@@ -1,7 +1,11 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using TripPlanner.Api.DTOs.Trips;
+using TripPlanner.Api.Exceptions;
+using TripPlanner.Api.Services.Agent;
 using TripPlanner.Api.Services.Interfaces;
 
 namespace TripPlanner.Api.Controllers;
@@ -9,7 +13,11 @@ namespace TripPlanner.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class TripsController(ITripService tripService, ITripAgent agent) : ControllerBase
+public class TripsController(
+    ITripService tripService,
+    ITripAgent agent,
+    IOptions<JsonOptions> jsonOptions,
+    ILogger<TripsController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<TripSummaryDto>>> GetMyTrips() =>
@@ -31,7 +39,7 @@ public class TripsController(ITripService tripService, ITripAgent agent) : Contr
     [HttpPost("generate")]
     public async Task<ActionResult<GenerateTripResponse>> Generate(GenerateTripRequest request, CancellationToken ct)
     {
-        var result = await agent.RunAsync(request.Prompt, ct);
+        var result = await agent.RunAsync(request.Prompt, null, ct);
 
         // No plan (off-topic request, place not found, past dates...) → nothing is saved
         if (result.Trip is null)
@@ -40,6 +48,45 @@ public class TripsController(ITripService tripService, ITripAgent agent) : Contr
         var trip = await tripService.CreateFromPlanAsync(result.Trip, request.Prompt, GetUserId());
         return CreatedAtAction(nameof(GetById), new { id = trip.Id },
             new GenerateTripResponse(result.Message, trip));
+    }
+
+    // Same as Generate, but streams progress as Server-Sent Events while the agent works.
+    // Events: "progress" { message } (many), then one "result" (GenerateTripResponse) or one "error" (ProblemDetails).
+    [HttpPost("generate/stream")]
+    public async Task GenerateStream(GenerateTripRequest request, CancellationToken ct)
+    {
+        // Model validation (400) has already run here, before anything is streamed
+        Response.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-cache";
+        Response.Headers["X-Accel-Buffering"] = "no";   // tells proxies (nginx) not to buffer the stream
+
+        try
+        {
+            var result = await agent.RunAsync(request.Prompt,
+                message => WriteEventAsync("progress", new { message }, ct), ct);
+
+            TripDto? trip = null;
+            if (result.Trip is not null)
+            {
+                await WriteEventAsync("progress", new { message = AgentProgressMessages.Saving }, ct);
+                trip = await tripService.CreateFromPlanAsync(result.Trip, request.Prompt, GetUserId());
+            }
+
+            await WriteEventAsync("result", new GenerateTripResponse(result.Message, trip), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The client closed the connection; nothing left to send
+        }
+        catch (Exception ex)
+        {
+            // Status 200 is already sent, so the error goes into the stream as an event
+            var problem = GlobalExceptionHandler.ToProblemDetails(ex);
+            if (problem.Status >= StatusCodes.Status500InternalServerError)
+                logger.LogError(ex, "Trip generation failed");
+
+            await WriteEventAsync("error", problem, ct);
+        }
     }
 
     [HttpPut("{id:int}")]
@@ -51,6 +98,14 @@ public class TripsController(ITripService tripService, ITripAgent agent) : Contr
     {
         await tripService.DeleteAsync(id, GetUserId());
         return NoContent();
+    }
+
+    // One SSE event: "event: <name>\ndata: <json>\n\n", flushed so the client gets it right away
+    private async Task WriteEventAsync(string eventName, object data, CancellationToken ct)
+    {
+        var json = JsonSerializer.Serialize(data, jsonOptions.Value.JsonSerializerOptions);
+        await Response.WriteAsync($"event: {eventName}\ndata: {json}\n\n", ct);
+        await Response.Body.FlushAsync(ct);
     }
 
     private Guid GetUserId() =>
