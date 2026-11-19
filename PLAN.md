@@ -89,20 +89,25 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Clear names and descriptions; the LLM reads these to decide what to call (tested via `GET /api/llm/tools`, temporary)
 
 ### B3. Agent loop
-- [ ] Prompt + tools → LLM → run requested tools → send results back → repeat
-- [ ] Cap at ~10 rounds; log every tool call and response
-- [ ] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → trim tool results (drop `placeId`, fewer places)
-- [ ] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times)
+- [x] Prompt + tools → LLM → run requested tools → send results back → repeat (`UseFunctionInvocation`; wrapped in `ITripAgent` / `Services/Agent/TripAgent.cs`)
+- [x] Cap at ~10 rounds; log every tool call and response (`TripAgent` logs one line per tool call with result size or error, plus time / rounds / tokens; noisy HTTP, Polly and M.E.AI logs set to Warning)
+- [x] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → prompt asks for independent tool calls in the same step; tool results trimmed (geocode without duplicate name/country, coordinates rounded to 5 decimals, place details = description ≤ 300 chars + image only). "One day in Porto, 2 museums + lunch + walking route": 17,144 → 13,205 tokens (−23%), 5 LLM rounds
+- [x] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times). `AgentPrompts.System()` is now a raw string literal with sections Scope / Tools and facts / Places that can't be found / Behaviour. Tested: "One day in Xyzzyville" → not found, 2 rounds, 3,009 tokens; "Half a day in Porto … by metro" → no invented metro data, 4 rounds, 9,094 tokens; "Weather in Vilnius this weekend" OK
+- [x] Scope: only trip planning; off-topic requests get "I can only help with planning trips." and no tool calls (`Services/Agent/AgentPrompts.cs`, tested incl. a jailbreak attempt)
 - [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
-- [ ] Final answer must be JSON in the `DayDto` / `StopDto` shape
-- [ ] Validate the output; retry or fail clearly if it is malformed
+- [x] Final answer must be JSON – `GetResponseAsync<AgentPlan>` (schema sent as response format, tool loop still runs). Own output DTOs in `DTOs/Agent/AgentPlan.cs` (`AgentPlan` / `AgentDay` / `AgentStop`, no Id/Order, `StartTime` as `"HH:mm"` string – the schema for `TimeOnly` is `format: time`, so Gemini wrote `"09:30:00Z"`, which `TimeOnly` can't parse). Porto test: 5 rounds, 15,104 tokens. Seen: stops in a zigzag order (lunch next to the first museum but visited last), route summary not in the output – check in B6
+- [x] Validate the output; retry or fail clearly if it is malformed – `Services/Agent/AgentPlanConverter.cs`: `Validate` collects all problems (past/unordered dates, HH:mm times, overlapping stops, coordinates, lengths), `ToDays` maps to `DayDto` / `StopDto` (`Order` from list position, `Id` null). `TripAgent` uses `TryGetResult`; on bad JSON or validation errors it sends the problems back once (`MaxCorrections = 1`, earlier tool results stay in the conversation), then throws `AgentOutputException` → 502 "Invalid AI plan". Returns `AgentRunResult` (Message, Days, Conversation, Usage summed over attempts). Tested: Porto plan OK (15,122 tokens); "last Monday" → rejected on attempt 1 as expected
+- [x] Retest (2026-11-18, after Gemini's 503s): "Write me a poem" → refusal, 0 tool calls, 1 round, 1,649 tokens (was 3,274 with a geocode call); "One day in Porto last Monday" → refuses past dates up front, 1 round, 1,667 tokens – so the correction path has been seen rejecting but not yet completing a fix; cover it in B6
+- [ ] Optional: map Gemini `ApiException { StatusCode: 503 }` ("high demand") to 503 "AI service is busy, try again" in `GlobalExceptionHandler` (now 502 "AI service error")
 
 ### B4. Saving the plan
-- [ ] `TripService.CreateFromPlanAsync` – saves the agent's plan (reuses mappings and validation)
-- [ ] The backend saves after the loop; the LLM never writes to the database
+- [x] Step 10: trip-level fields in `AgentPlan` (title, city, city coordinates, localCurrency), validated only when there is a plan; days must be consecutive and ≤ 30 (`TripService.MaxTripDays`); `AgentPlanConverter.ToTrip` → `GeneratedTrip` (null when no plan); `AgentRunResult.Trip` replaces `Days`. Tested 2026-11-18: "Two days in Porto: museums, lunch and a viewpoint" → all trip fields filled, 2 consecutive days, no rejection, 6 rounds, 23,782 tokens. Seen: lunch late (14:00 / 15:15) and placed last on day 2 (back near Trindade → zigzag again); "Write me a poem" called `geocode` again (2 rounds, 3,492 tokens) – the prompt-only scope rule is flaky (passed on the previous run). For B6: consider a lunch-time rule / stop ordering rule, and a code-level guard for off-topic requests if it keeps happening
+- [x] Step 11: `TripService.CreateFromPlanAsync(GeneratedTrip, originalPrompt, userId)` – saves the agent's plan (reuses `DayDto`/`StopDto.ToEntity`; StartDate/EndDate from first/last day; `OriginalPrompt` stored, truncated to `MaxPromptLength` = 2000 as a safety net; Preferences default for now)
+- [x] Step 12: the backend saves after the loop; the LLM never writes to the database (`TripsController.Generate`: run `ITripAgent`, save when `result.Trip` is not null). Tested 2026-11-19: "Two days in Porto next weekend: museums, lunch and a viewpoint" → 201, trip saved with 2 days × 3 stops, lunch at 12:00 in the middle of the day; "hi" → 400 (MinLength 3) without an LLM call. Seen: `note` / `estimatedCost` / `imageUrl` null on every stop (no `get_place_details` call, no costs) – check in B6
 
 ### B5. Endpoints
-- [ ] `POST /api/trips/generate` – first without streaming, then stream progress ("searching places", "checking weather")
+- [x] `POST /api/trips/generate` without streaming – body `GenerateTripRequest { prompt }` (3–2000 chars), returns `GenerateTripResponse { message, trip }`: 201 + saved trip, or 200 + `trip: null` when the agent made no plan
+- [ ] **Next session starts here** – stream progress for `/generate` ("searching places", "checking weather")
 - [ ] `POST /api/trips/{id}/replan` – same loop, with the existing trip as context
 
 ### B6. Test set

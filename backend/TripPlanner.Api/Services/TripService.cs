@@ -1,4 +1,5 @@
 using TripPlanner.Api.DTOs.Trips;
+using TripPlanner.Api.DTOs.Agent;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Models;
 using TripPlanner.Api.Repositories.Interfaces;
@@ -8,7 +9,8 @@ namespace TripPlanner.Api.Services;
 
 public class TripService(ITripRepository tripRepository) : ITripService
 {
-    private const int MaxTripDays = 30;
+    public const int MaxTripDays = 30;
+    public const int MaxPromptLength = 2000;   // matches OriginalPrompt's HasMaxLength(2000)
 
     public Task<List<TripSummaryDto>> GetMyTripsAsync(Guid userId) =>
         tripRepository.GetSummariesAsync(userId);
@@ -39,6 +41,36 @@ public class TripService(ITripRepository tripRepository) : ITripService
                 Order = i + 1
             });
         }
+
+        await tripRepository.AddAsync(trip);
+        await tripRepository.SaveChangesAsync();
+
+        return trip.ToDto();
+    }
+
+    // Saves a plan the agent produced. AgentPlanConverter has already validated it
+    // (consecutive days, at most MaxTripDays, valid times and coordinates), so this only maps and saves.
+    public async Task<TripDto> CreateFromPlanAsync(GeneratedTrip plan, string originalPrompt, Guid userId)
+    {
+        if (plan.Days.Count == 0)
+            throw new BadRequestException("The plan has no days.");
+
+        var trip = new Trip
+        {
+            Title = plan.Title,
+            City = plan.City,
+            Latitude = plan.Latitude,
+            Longitude = plan.Longitude,
+            StartDate = plan.Days[0].Date,
+            EndDate = plan.Days[^1].Date,
+            LocalCurrency = plan.LocalCurrency,
+            OriginalPrompt = originalPrompt.Length <= MaxPromptLength
+                ? originalPrompt
+                : originalPrompt[..MaxPromptLength],
+            UserId = userId,
+            // DayDto/StopDto.ToEntity ignore ids, so everything is inserted as new rows
+            Days = plan.Days.Select(d => d.ToEntity()).ToList()
+        };
 
         await tripRepository.AddAsync(trip);
         await tripRepository.SaveChangesAsync();

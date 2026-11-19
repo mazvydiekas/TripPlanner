@@ -1,0 +1,87 @@
+using System.Diagnostics;
+using Microsoft.Extensions.AI;
+using TripPlanner.Api.DTOs.Agent;
+using TripPlanner.Api.Exceptions;
+using TripPlanner.Api.Services.Interfaces;
+
+namespace TripPlanner.Api.Services.Agent;
+
+// Runs one agent request: system prompt + user prompt + tools → LLM → validated plan.
+// The tool loop itself (call tool → send result back → repeat, max 10 rounds)
+// is done by UseFunctionInvocation, configured in Program.cs.
+public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<TripAgent> logger) : ITripAgent
+{
+    // How many times the LLM may fix an invalid plan. Each fix resends the whole conversation (~10–15k tokens).
+    private const int MaxCorrections = 1;
+
+    public async Task<AgentRunResult> RunAsync(string userPrompt, CancellationToken ct)
+    {
+        List<ChatMessage> messages =
+        [
+            new(ChatRole.System, AgentPrompts.System()),
+            new(ChatRole.User, userPrompt)
+        ];
+        var options = new ChatOptions { Tools = tools.All() };
+        var usage = new UsageDetails();
+        var stopwatch = Stopwatch.StartNew();
+
+        for (var attempt = 0; ; attempt++)
+        {
+            // <AgentPlan>: sends a JSON schema of AgentPlan as the response format; the tool loop still runs first
+            var response = await chatClient.GetResponseAsync<AgentPlan>(messages, options, cancellationToken: ct);
+            messages.AddMessages(response);   // keep tool calls/results, so a correction doesn't need to call tools again
+            if (response.Usage is not null)
+                usage.Add(response.Usage);
+
+            // TryGetResult: false if the JSON doesn't match AgentPlan (instead of throwing like .Result)
+            List<string> errors = response.TryGetResult(out var plan)
+                ? AgentPlanConverter.Validate(plan)
+                : ["The answer is not valid JSON in the required format."];
+
+            if (errors.Count == 0)
+            {
+                LogRun(userPrompt, messages, usage, stopwatch.Elapsed);
+                return new AgentRunResult(plan!.Message, AgentPlanConverter.ToTrip(plan), messages, usage);
+            }
+
+            logger.LogWarning("Agent plan rejected (attempt {Attempt}): {Errors}", attempt + 1, string.Join(" | ", errors));
+
+            if (attempt == MaxCorrections)
+            {
+                LogRun(userPrompt, messages, usage, stopwatch.Elapsed);
+                throw new AgentOutputException("The AI could not produce a valid plan. Try rephrasing the request.");
+            }
+
+            // Send the problems back and let the LLM fix its own answer
+            messages.Add(new ChatMessage(ChatRole.User,
+                "Your plan has these problems:\n- " + string.Join("\n- ", errors) +
+                "\nReturn the corrected plan in the same JSON format. Call tools again only if you need new data."));
+        }
+    }
+
+    // One line per tool call + a summary line, so a run can be followed in the console
+    private void LogRun(string userPrompt, List<ChatMessage> messages, UsageDetails usage, TimeSpan elapsed)
+    {
+        var calls = messages.SelectMany(m => m.Contents.OfType<FunctionCallContent>());
+        var results = messages.SelectMany(m => m.Contents.OfType<FunctionResultContent>());
+
+        // The function-invocation loop adds results in the same order as the calls
+        foreach (var (call, result) in calls.Zip(results))
+        {
+            var args = string.Join(", ", call.Arguments?.Select(a => $"{a.Key}={a.Value}") ?? []);
+
+            if (result.Exception is not null)
+                logger.LogWarning("Tool {Tool}({Args}) failed: {Error}", call.Name, args, result.Exception.Message);
+            else
+                logger.LogInformation("Tool {Tool}({Args}) -> {Chars} chars",
+                    call.Name, args, result.Result?.ToString()?.Length ?? 0);
+        }
+
+        // Every assistant message is one LLM request (each tool round costs one request of the daily quota)
+        var rounds = messages.Count(m => m.Role == ChatRole.Assistant);
+
+        logger.LogInformation(
+            "Agent run finished in {Seconds:F1}s: {Rounds} LLM rounds, {Tokens} tokens (input {Input}, output {Output}). Prompt: {Prompt}",
+            elapsed.TotalSeconds, rounds, usage.TotalTokenCount, usage.InputTokenCount, usage.OutputTokenCount, userPrompt);
+    }
+}

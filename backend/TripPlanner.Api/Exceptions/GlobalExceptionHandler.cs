@@ -17,8 +17,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             BadRequestException => (StatusCodes.Status400BadRequest, "Bad request"),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             ExternalServiceException => (StatusCodes.Status503ServiceUnavailable, "External service unavailable"),
+            AgentOutputException => (StatusCodes.Status502BadGateway, "Invalid AI plan"),
             TaskCanceledException { InnerException: TimeoutException } => (StatusCodes.Status504GatewayTimeout, "External service timed out"),
-            // Errors from the LLM provider (Gemini etc.) via the OpenAI client
             ClientResultException { Status: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
             ClientResultException => (StatusCodes.Status502BadGateway, "AI service error"),
             ApiException { StatusCode: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
