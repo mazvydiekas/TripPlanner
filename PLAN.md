@@ -102,11 +102,12 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 
 ### B4. Saving the plan
 - [x] Step 10: trip-level fields in `AgentPlan` (title, city, city coordinates, localCurrency), validated only when there is a plan; days must be consecutive and ≤ 30 (`TripService.MaxTripDays`); `AgentPlanConverter.ToTrip` → `GeneratedTrip` (null when no plan); `AgentRunResult.Trip` replaces `Days`. Tested 2026-11-18: "Two days in Porto: museums, lunch and a viewpoint" → all trip fields filled, 2 consecutive days, no rejection, 6 rounds, 23,782 tokens. Seen: lunch late (14:00 / 15:15) and placed last on day 2 (back near Trindade → zigzag again); "Write me a poem" called `geocode` again (2 rounds, 3,492 tokens) – the prompt-only scope rule is flaky (passed on the previous run). For B6: consider a lunch-time rule / stop ordering rule, and a code-level guard for off-topic requests if it keeps happening
-- [ ] **Next session starts here** – Step 11: `TripService.CreateFromPlanAsync(GeneratedTrip, originalPrompt, userId)` – saves the agent's plan (reuses mappings; StartDate/EndDate from first/last day; `OriginalPrompt` stored)
-- [ ] The backend saves after the loop; the LLM never writes to the database
+- [x] Step 11: `TripService.CreateFromPlanAsync(GeneratedTrip, originalPrompt, userId)` – saves the agent's plan (reuses `DayDto`/`StopDto.ToEntity`; StartDate/EndDate from first/last day; `OriginalPrompt` stored, truncated to `MaxPromptLength` = 2000 as a safety net; Preferences default for now)
+- [x] Step 12: the backend saves after the loop; the LLM never writes to the database (`TripsController.Generate`: run `ITripAgent`, save when `result.Trip` is not null). Tested 2026-11-19: "Two days in Porto next weekend: museums, lunch and a viewpoint" → 201, trip saved with 2 days × 3 stops, lunch at 12:00 in the middle of the day; "hi" → 400 (MinLength 3) without an LLM call. Seen: `note` / `estimatedCost` / `imageUrl` null on every stop (no `get_place_details` call, no costs) – check in B6
 
 ### B5. Endpoints
-- [ ] `POST /api/trips/generate` – first without streaming, then stream progress ("searching places", "checking weather")
+- [x] `POST /api/trips/generate` without streaming – body `GenerateTripRequest { prompt }` (3–2000 chars), returns `GenerateTripResponse { message, trip }`: 201 + saved trip, or 200 + `trip: null` when the agent made no plan
+- [ ] **Next session starts here** – stream progress for `/generate` ("searching places", "checking weather")
 - [ ] `POST /api/trips/{id}/replan` – same loop, with the existing trip as context
 
 ### B6. Test set
