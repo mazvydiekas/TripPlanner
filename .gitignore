@@ -8,3 +8,6 @@ graphify-out/
 CLAUDE.md
 .gitattributes
 .env
+notes.md
+# curl session cookies (local testing)
+cookies.txt

@@ -37,4 +37,7 @@ public class TripRepository(ApplicationDbContext db) : ITripRepository
 
     public void RemoveStops(IEnumerable<Stop> stops) =>
         db.Stops.RemoveRange(stops);
+
+    public void RemoveDays(IEnumerable<Day> days) =>
+        db.Days.RemoveRange(days);
 }

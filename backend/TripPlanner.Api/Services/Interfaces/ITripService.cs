@@ -9,6 +9,7 @@ public interface ITripService
     Task<TripDto> GetByIdAsync(int tripId, Guid userId);
     Task<TripDto> CreateAsync(CreateTripRequest request, Guid userId);
     Task<TripDto> CreateFromPlanAsync(GeneratedTrip plan, string originalPrompt, Guid userId);
+    Task<TripDto> ReplaceFromPlanAsync(int tripId, GeneratedTrip plan, Guid userId);
     Task<TripDto> UpdateAsync(int tripId, UpdateTripRequest request, Guid userId);
     Task DeleteAsync(int tripId, Guid userId);
 }

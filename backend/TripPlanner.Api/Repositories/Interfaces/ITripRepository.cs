@@ -12,4 +12,5 @@ public interface ITripRepository
     void Remove(Trip trip);
     Task SaveChangesAsync();
     void RemoveStops(IEnumerable<Stop> stops);
+    void RemoveDays(IEnumerable<Day> days);
 }

@@ -13,4 +13,5 @@ public static class LlmProviders
 {
     public const string Gemini = "Gemini";
     public const string OpenAICompatible = "OpenAICompatible";
+    public const string Anthropic = "Anthropic";
 }

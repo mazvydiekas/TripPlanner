@@ -93,6 +93,30 @@ public static class AgentPlanConverter
                 plan.LocalCurrency?.ToUpperInvariant() ?? "EUR",
                 ToDays(plan));
 
+    // The reverse of ToTrip: a saved trip in the same JSON shape the agent answers with,
+    // so for a replan it can copy the unchanged parts and only change what the user asked for.
+    public static AgentPlan FromTrip(TripDto trip) =>
+        new(
+            Message: "Current plan",
+            Title: trip.Title,
+            City: trip.City,
+            Latitude: trip.Latitude,
+            Longitude: trip.Longitude,
+            LocalCurrency: trip.LocalCurrency,
+            Days: trip.Days
+                .OrderBy(d => d.Order)
+                .Select(d => new AgentDay(
+                    d.Date,
+                    d.WeatherSummary,
+                    d.Stops
+                        .OrderBy(s => s.Order)
+                        .Select(s => new AgentStop(
+                            s.Name, s.Latitude, s.Longitude, s.Category,
+                            s.StartTime.ToString(TimeFormat, CultureInfo.InvariantCulture),
+                            s.DurationMinutes, s.Note, s.EstimatedCost, s.ImageUrl))
+                        .ToList()))
+                .ToList());
+
     private static List<DayDto> ToDays(AgentPlan plan) =>
         plan.Days.Select((day, d) => new DayDto(
                 Id: null,

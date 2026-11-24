@@ -1,3 +1,7 @@
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using TripPlanner.Api.DTOs.Agent;
+
 namespace TripPlanner.Api.Services.Agent;
 
 public static class AgentPrompts
@@ -35,6 +39,16 @@ public static class AgentPrompts
               details for several places, or routes for different days), make them all in the
               same step – every extra step resends the whole conversation.
 
+            ## Changing an existing plan
+            - When the user message contains a current plan, return the whole updated plan,
+              not only the days that changed.
+            - Keep everything the user didn't ask to change exactly as it is (stops, times, dates,
+              title, notes) and don't call tools for those parts again.
+            - Use tools only for new or changed parts: a new place must still come from search_places,
+              new dates need get_weather for "weatherSummary".
+            - If the request is not about changing this trip (off-topic, or a different destination),
+              return no plan ("days" empty) and explain in "message"; the saved trip stays unchanged.
+
             ## Output
             - Answer with the JSON plan only. Put a short summary for the user in "message".
             - If there is no plan (off-topic request, place not found), leave "days" empty and
@@ -47,4 +61,15 @@ public static class AgentPrompts
             - Fill "weatherSummary" only from get_weather; "estimatedCost" only from tool data, otherwise null.
             """;
     }
+
+    // User message for a replan: the current plan as JSON + what the user wants changed.
+    // Serialized with AIJsonUtilities.DefaultOptions, the same options M.E.AI uses for the
+    // response schema, so property names (camelCase) and enum values match the answer format.
+    public static string Replan(AgentPlan currentPlan, string request) =>
+        $"""
+        This is the user's current trip plan:
+        {JsonSerializer.Serialize(currentPlan, AIJsonUtilities.DefaultOptions)}
+
+        Change it as follows: {request}
+        """;
 }

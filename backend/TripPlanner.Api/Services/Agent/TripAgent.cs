@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.AI;
 using TripPlanner.Api.DTOs.Agent;
+using TripPlanner.Api.DTOs.Trips;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Services.Interfaces;
 
@@ -14,14 +15,26 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
     // How many times the LLM may fix an invalid plan. Each fix resends the whole conversation (~10–15k tokens).
     private const int MaxCorrections = 1;
 
-    public async Task<AgentRunResult> RunAsync(string userPrompt, Func<string, Task>? onProgress, CancellationToken ct)
+    public Task<AgentRunResult> RunAsync(string userPrompt, Func<string, Task>? onProgress, CancellationToken ct) =>
+        RunCoreAsync(userPrompt, userPrompt, onProgress, ct);
+
+    // Same loop, with the saved trip as context. The agent returns the whole updated plan (or none).
+    public Task<AgentRunResult> ReplanAsync(TripDto trip, string request, Func<string, Task>? onProgress, CancellationToken ct) =>
+        RunCoreAsync(
+            AgentPrompts.Replan(AgentPlanConverter.FromTrip(trip), request),
+            $"[replan trip {trip.Id}] {request}",
+            onProgress, ct);
+
+    // userMessage: what the LLM gets; logLabel: what the log shows (a replan message holds the whole trip JSON)
+    private async Task<AgentRunResult> RunCoreAsync(
+        string userMessage, string logLabel, Func<string, Task>? onProgress, CancellationToken ct)
     {
         onProgress ??= _ => Task.CompletedTask;   // so the code below never checks for null
 
         List<ChatMessage> messages =
         [
             new(ChatRole.System, AgentPrompts.System()),
-            new(ChatRole.User, userPrompt)
+            new(ChatRole.User, userMessage)
         ];
         var options = new ChatOptions { Tools = WithProgress(tools.All(), onProgress) };
         var usage = new UsageDetails();
@@ -46,7 +59,7 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
 
             if (errors.Count == 0)
             {
-                LogRun(userPrompt, messages, usage, stopwatch.Elapsed);
+                LogRun(logLabel, messages, usage, stopwatch.Elapsed);
                 return new AgentRunResult(plan!.Message, AgentPlanConverter.ToTrip(plan), messages, usage);
             }
 
@@ -54,7 +67,7 @@ public class TripAgent(IChatClient chatClient, TripPlannerTools tools, ILogger<T
 
             if (attempt == MaxCorrections)
             {
-                LogRun(userPrompt, messages, usage, stopwatch.Elapsed);
+                LogRun(logLabel, messages, usage, stopwatch.Elapsed);
                 throw new AgentOutputException("The AI could not produce a valid plan. Try rephrasing the request.");
             }
 
