@@ -59,22 +59,33 @@ public class TripService(ITripRepository tripRepository) : ITripService
         {
             Title = plan.Title,
             City = plan.City,
-            Latitude = plan.Latitude,
-            Longitude = plan.Longitude,
-            StartDate = plan.Days[0].Date,
-            EndDate = plan.Days[^1].Date,
-            LocalCurrency = plan.LocalCurrency,
             OriginalPrompt = originalPrompt.Length <= MaxPromptLength
                 ? originalPrompt
                 : originalPrompt[..MaxPromptLength],
-            UserId = userId,
-            // DayDto/StopDto.ToEntity ignore ids, so everything is inserted as new rows
-            Days = plan.Days.Select(d => d.ToEntity()).ToList()
+            UserId = userId
         };
+        ApplyPlan(trip, plan);
 
         await tripRepository.AddAsync(trip);
         await tripRepository.SaveChangesAsync();
 
+        return trip.ToDto();
+    }
+
+    // Replaces the whole itinerary with a new plan from the agent (replan).
+    // Old days are deleted (their stops go with them by cascade), the plan's days are inserted as new rows.
+    // OriginalPrompt, Preferences and CreatedAt stay as they were.
+    public async Task<TripDto> ReplaceFromPlanAsync(int tripId, GeneratedTrip plan, Guid userId)
+    {
+        if (plan.Days.Count == 0)
+            throw new BadRequestException("The plan has no days.");
+
+        var trip = await GetTripOrThrowAsync(tripId, userId);
+
+        tripRepository.RemoveDays(trip.Days.ToList());   // a copy, so EF never iterates the list it is changing; before ApplyPlan swaps the list
+        ApplyPlan(trip, plan);
+
+        await tripRepository.SaveChangesAsync();
         return trip.ToDto();
     }
 
@@ -142,6 +153,20 @@ public class TripService(ITripRepository tripRepository) : ITripService
     private async Task<Trip> GetTripOrThrowAsync(int tripId, Guid userId) =>
         await tripRepository.GetWithDetailsAsync(tripId, userId)
         ?? throw new NotFoundException($"Trip {tripId} not found.");
+
+    // Trip fields that come from the agent's plan; shared by create and replan
+    private static void ApplyPlan(Trip trip, GeneratedTrip plan)
+    {
+        trip.Title = plan.Title;
+        trip.City = plan.City;
+        trip.Latitude = plan.Latitude;
+        trip.Longitude = plan.Longitude;
+        trip.StartDate = plan.Days[0].Date;
+        trip.EndDate = plan.Days[^1].Date;
+        trip.LocalCurrency = plan.LocalCurrency;
+        // DayDto/StopDto.ToEntity ignore ids, so everything is inserted as new rows
+        trip.Days = plan.Days.Select(d => d.ToEntity()).ToList();
+    }
 
     private static void UpdateStop(Stop stop, StopDto dto, int order)
     {
