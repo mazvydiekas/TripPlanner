@@ -1,4 +1,5 @@
 using System.ClientModel;
+using Anthropic.Exceptions;
 using Google.GenAI;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -34,6 +35,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             ExternalServiceException => (StatusCodes.Status503ServiceUnavailable, "External service unavailable"),
             AgentOutputException => (StatusCodes.Status502BadGateway, "Invalid AI plan"),
             TaskCanceledException { InnerException: TimeoutException } => (StatusCodes.Status504GatewayTimeout, "External service timed out"),
+            // Anthropic: specific types first, AnthropicApiException is their base class
+            AnthropicRateLimitException => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
+            AnthropicOverloadedException or AnthropicServiceUnavailableException or Anthropic5xxException
+                => (StatusCodes.Status503ServiceUnavailable, "AI service is busy"),
+            AnthropicApiException => (StatusCodes.Status502BadGateway, "AI service error"),
             ClientResultException { Status: 429 } => (StatusCodes.Status503ServiceUnavailable, "AI service rate limit reached"),
             ClientResultException { Status: 503 } => (StatusCodes.Status503ServiceUnavailable, "AI service is busy"),
             ClientResultException => (StatusCodes.Status502BadGateway, "AI service error"),
@@ -47,9 +53,13 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
         {
             Status = status,
             Title = title,
-            // ClientResultException's own message is just "Service request failed.", so give a clearer one
+            // The SDK exceptions' own messages are technical ("Service request failed."...), so give clearer ones
             Detail = exception switch
             {
+                AnthropicRateLimitException => "Too many AI requests. Wait a minute and try again.",
+                AnthropicOverloadedException or AnthropicServiceUnavailableException or Anthropic5xxException
+                    => "The AI service is overloaded right now. Try again in a minute.",
+                AnthropicApiException => "The AI service returned an error.",
                 ClientResultException { Status: 429 } => "Too many AI requests. Wait a minute and try again.",
                 ClientResultException { Status: 503 } => "The AI service is overloaded right now. Try again in a minute.",
                 ClientResultException => "The AI service returned an error.",

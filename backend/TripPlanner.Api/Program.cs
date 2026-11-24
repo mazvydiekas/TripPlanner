@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Http.Resilience;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.AI;
+using Anthropic;
 using Google.GenAI;
 using OpenAI;
 using System.ClientModel;
@@ -151,6 +152,11 @@ builder.Services.AddChatClient(sp =>
     {
         // Native Gemini API: keeps the thought signatures Gemini 3 models need for tool calls
         LlmProviders.Gemini => new Client(apiKey: llm.ApiKey).AsIChatClient(llm.Model),
+
+        // Official Anthropic SDK: its IChatClient adapter handles tools and the JSON schema (structured output);
+        // it retries 429 / 5xx twice by itself. MaxOutputTokens: room for a multi-day plan in one answer.
+        LlmProviders.Anthropic => new AnthropicClient { ApiKey = llm.ApiKey }
+            .AsIChatClient(llm.Model, defaultMaxOutputTokens: 8000),
 
         // Any OpenAI-compatible endpoint (Groq, Ollama, Gemini 2.x via /openai/...)
         _ => new OpenAIClient(
