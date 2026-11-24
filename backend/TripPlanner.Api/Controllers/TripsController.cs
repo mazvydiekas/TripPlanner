@@ -89,6 +89,24 @@ public class TripsController(
         }
     }
 
+    // Runs the agent with the existing trip as context and replaces its days and stops with the new plan.
+    // No plan (off-topic, different city...) → the trip stays unchanged and Trip is null.
+    [HttpPost("{id:int}/replan")]
+    public async Task<ActionResult<GenerateTripResponse>> Replan(int id, ReplanTripRequest request, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        var current = await tripService.GetByIdAsync(id, userId);   // 404 before any LLM call
+        EnsureNotStarted(current);
+
+        var result = await agent.ReplanAsync(current, request.Prompt, null, ct);
+
+        if (result.Trip is null)
+            return Ok(new GenerateTripResponse(result.Message, null));
+
+        var trip = await tripService.ReplaceFromPlanAsync(id, result.Trip, userId);
+        return Ok(new GenerateTripResponse(result.Message, trip));
+    }
+
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TripDto>> Update(int id, UpdateTripRequest request) =>
         Ok(await tripService.UpdateAsync(id, request, GetUserId()));
@@ -110,4 +128,12 @@ public class TripsController(
 
     private Guid GetUserId() =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // The agent may only plan future dates (AgentPlanConverter.Validate), so a trip that has
+    // already started can't be replanned – refuse it before spending an LLM call.
+    private static void EnsureNotStarted(TripDto trip)
+    {
+        if (trip.StartDate < DateOnly.FromDateTime(DateTime.UtcNow))
+            throw new BadRequestException("This trip has already started, so it can't be replanned.");
+    }
 }
