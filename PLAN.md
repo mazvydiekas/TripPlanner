@@ -118,8 +118,13 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
   - [x] Step 21: LLM provider `Anthropic` (official `Anthropic` NuGet 13.13.0, `AsIChatClient(model, defaultMaxOutputTokens: 8000)`), model `claude-haiku-5-5`; Gemini still selectable in config. Anthropic rate-limit / overloaded / 5xx → 503, other API errors → 502 in `GlobalExceptionHandler`. Tested 2026-11-24: trip 6 "Add a viewpoint in the afternoon" → one `search_places` call, museum 10:00 + lunch 12:30 kept unchanged (names, times, coordinates, weather), viewpoint added at 15:00 with a note, same trip id
   - [ ] Still to run on Claude: off-topic replan ("Write me a poem" → `trip: null`), one Porto generate (rounds / tokens vs Gemini's 12,020); then PR `replan-handling` → main
 
-### B6. Test set
-- [ ] 15–20 example prompts, including messy ones; rerun after every prompt change
+### B6. Test set (paused 2026-11-24 – continue after the frontend, branch `agent-test-set`)
+> Decided: generate flow only; automatic C# checks (no LLM judge); xUnit project `backend/TripPlanner.Tests`. Normal unit tests run on every `dotnet test`; eval tests are tagged `[Trait("Category", "Eval")]` and run only with `dotnet test --filter Category=Eval`. Eval entry point: `GET /api/llm/tools` (real agent, saves nothing; keep it, dev only). Cost on Haiku ≈ $0.002 per prompt.
+- [x] Step 22: test project (`net10.0` + `RollForward=Major` – this Mac has only the .NET 9 / 11 runtimes; EF Core Relational 10.0.12 pinned to avoid version-conflict warnings) + 5 unit tests for `AgentPlanConverter.Validate` (valid plan, past date, 3 bad times). File name typo: `AgentPlanCoverterTests.cs`
+- [ ] Step 23: first eval test (one real prompt, `[Trait("Category", "Eval")]`)
+- [ ] Step 24: the user writes 3–5 realistic, messy prompts + what a good result looks like; Claude adds ~12–15 (zigzag, late lunch, landmarks like "Livraria Lello", off-topic, past dates, unknown place, 30-day limit, non-English) → `prompts.json`, user reviews the list before any run
+- [ ] Step 25: checks – plan / no plan as expected, city, day count, no tools for off-topic, lunch 11:30–14:30, zigzag (route length vs best order), notes / costs filled, tokens + rounds; summary line (passed / total, avg tokens)
+- [ ] Step 26: baseline run on `claude-haiku-5-5`, then fix the worst problems one at a time and rerun
 
 ---
 
@@ -127,7 +132,8 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 
 Steps C1–C4 only need what already exists.
 
-- [ ] **C1.** Project setup, routing, API client that attaches the JWT token
+> **Next session starts here (2026-11-24): frontend, from C1.** Already in `frontend/` (commit `ae17551`): Vite 8 + React 19, `api.js`, `AuthPage.jsx`, `HomePage.jsx` – review these first. Backend uses **cookie auth** (`HttpOnly`, `SameSite=Strict`), not JWT, and has no CORS → use a Vite dev proxy (`/api` → `http://localhost:8080`) so the browser sees one origin and sends the cookie; fetch with `credentials: "include"` is not needed through the proxy. Streaming endpoints (`/generate/stream`, `/replan/stream`) are POST → read them with `fetch` + a stream reader, not `EventSource`.
+- [ ] **C1.** Project setup, routing, API client (cookie session through the Vite proxy)
 - [ ] **C2.** Register / login pages, logout, protected routes
 - [ ] **C3.** Trips list + create trip form (city search via the geocode endpoint)
 - [ ] **C4.** Trip view: Leaflet map with numbered markers + day-by-day timeline
