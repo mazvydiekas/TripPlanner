@@ -1,0 +1,57 @@
+/* CSS Module: these class names only apply inside BackgroundLayout
+   (Vite renames them, e.g. .band → .BackgroundLayout_band_x1y2z), so they can't clash with other files. */
+
+.band {
+  --gap: 20px;
+
+  position: fixed;          /* stays in place, behind the page, even if the page scrolls */
+  inset: 0;
+  height: 60vh;
+  margin: auto 0;           /* with inset: 0 and a fixed height → vertically centered */
+  z-index: 0;
+
+  display: flex;
+  align-items: center;
+  overflow: hidden;         /* photos outside the screen are cut off */
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.track {
+  display: flex;
+  gap: var(--gap);
+  /* One extra gap at the end: the track is then exactly 2 × (photos + gaps),
+     so -50% lands precisely on the first photo of the second copy. */
+  padding-right: var(--gap);
+  height: 85%;              /* photos a bit shorter than the band */
+  width: max-content;       /* as wide as all photos together, not the screen */
+  animation: scroll 250s linear infinite;
+}
+
+.photo {
+  height: 100%;
+  aspect-ratio: 3 / 2;      /* width known before the image loads → no jumping while loading */
+  object-fit: cover;        /* fill the 3:2 box, crop instead of stretching */
+  border-radius: 10px;
+  opacity: 0.85;            /* a little muted, so the band stays calm */
+}
+
+/* Only transform is animated: the browser moves the finished picture on the GPU
+   instead of recalculating the layout every frame. */
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Users who asked their system for less motion get a still band */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+}
+
+/* Page content above the band */
+.content {
+  position: relative;
+  z-index: 1;
+}
