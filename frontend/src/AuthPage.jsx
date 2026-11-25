@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { login, register } from './api'
+import { useAuth } from './auth/AuthContext'
 
 const emptyForm = { firstName: '', lastName: '', username: '', password: '' }
 
-function AuthPage({ onLogin }) {
+function AuthPage() {
+  const { login, register } = useAuth()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
@@ -23,10 +24,8 @@ function AuthPage({ onLogin }) {
     setError('')
     setSubmitting(true)
     try {
-      const user = isRegister
-        ? await register(form)
-        : await login(form.username, form.password)
-      onLogin(user)
+      if (isRegister) await register(form)
+      else await login(form.username, form.password)
     } catch (err) {
       setError(err.message)
     } finally {

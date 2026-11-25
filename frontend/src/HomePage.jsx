@@ -1,20 +1,14 @@
-import { logout } from './api'
+import { useAuth } from './auth/AuthContext'
 
-function HomePage({ user, onLogout }) {
-  async function handleLogout() {
-    try {
-      await logout()
-    } finally {
-      onLogout()
-    }
-  }
+function HomePage() {
+  const { user, logout } = useAuth()
 
   return (
     <main className="center">
       <div className="card">
         <h1>Hello, {user.firstName}! 👋</h1>
         <p>You are logged in as <strong>{user.username}</strong>.</p>
-        <button onClick={handleLogout}>Log out</button>
+        <button onClick={logout}>Log out</button>
       </div>
     </main>
   )
