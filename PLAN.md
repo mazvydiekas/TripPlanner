@@ -133,8 +133,9 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 Steps C1–C4 only need what already exists.
 
 > **Next session starts here (2026-11-24): frontend, from C1.** Already in `frontend/` (commit `ae17551`): Vite 8 + React 19, `api.js`, `AuthPage.jsx`, `HomePage.jsx` – review these first. Backend uses **cookie auth** (`HttpOnly`, `SameSite=Strict`), not JWT, and has no CORS → use a Vite dev proxy (`/api` → `http://localhost:8080`) so the browser sees one origin and sends the cookie; fetch with `credentials: "include"` is not needed through the proxy. Streaming endpoints (`/generate/stream`, `/replan/stream`) are POST → read them with `fetch` + a stream reader, not `EventSource`.
-- [ ] **C1.** Project setup, routing, API client (cookie session through the Vite proxy)
-- [ ] **C2.** Register / login pages, logout, protected routes
+- [x] **C1.** Project setup, routing, API client (cookie session through the Vite proxy) – branch `frontend-setup`: `react-router` v8, `BrowserRouter` in `main.jsx`
+- [x] **C2.** Register / login pages, logout, protected routes – `AuthContext` (`useAuth()`), `ProtectedRoute` / `GuestRoute` in `src/auth/RouteGuards.jsx`, `/login` + `/register` by URL, 404 page
+- [ ] **C2.5.** Design system + landing page – branch `frontend-design` (styling approach and look still to decide)
 - [ ] **C3.** Trips list + create trip form (city search via the geocode endpoint)
 - [ ] **C4.** Trip view: Leaflet map with numbered markers + day-by-day timeline
 - [ ] **C5.** Manual editing: drag stops between days, reorder, add, remove → `PUT /api/trips/{id}`; routes redraw
