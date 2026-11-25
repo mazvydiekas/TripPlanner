@@ -1,11 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 
 const emptyForm = { firstName: '', lastName: '', username: '', password: '' }
 
-function AuthPage() {
+function AuthPage({ mode }) {
   const { login, register } = useAuth()
-  const [mode, setMode] = useState('login')
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -13,11 +13,6 @@ function AuthPage() {
   const isRegister = mode === 'register'
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value })
-
-  const switchMode = () => {
-    setMode(isRegister ? 'login' : 'register')
-    setError('')
-  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -76,9 +71,9 @@ function AuthPage() {
 
         <p className="switch">
           {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button type="button" className="link" onClick={switchMode}>
+          <Link to={isRegister ? '/login' : '/register'}>
             {isRegister ? 'Log in' : 'Register'}
-          </button>
+          </Link>
         </p>
       </form>
     </main>
