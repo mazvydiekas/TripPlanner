@@ -52,36 +52,6 @@
   gap: 12px;
 }
 
-.primary,
-.secondary {
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.primary {
-  background: var(--cream);
-  color: var(--bg);
-}
-
-.secondary {
-  border: 1px solid var(--border);
-  background: var(--field);
-  color: var(--cream);
-}
-
-.primary:hover,
-.secondary:hover {
-  filter: brightness(1.08);
-}
-
-.primary:focus-visible,
-.secondary:focus-visible {
-  outline: 2px solid var(--cream);
-  outline-offset: 2px;
-}
-
 .features {
   list-style: none;
   margin: 8px 0 0;

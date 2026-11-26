@@ -6,13 +6,12 @@
 
   --bg: #482D1A;                            /* chocolate brown wallpaper */
   --cream: #F0DBC0;                         /* stars, text, buttons */
-  --surface: rgba(72, 45, 26, 0.6);         /* see-through cards */
+  --surface: rgba(72, 45, 26, 0.82);        /* see-through cards and header */
   --field: rgba(0, 0, 0, 0.25);             /* see-through inputs */
   --border: rgba(240, 219, 192, 0.3);       /* cream at 30% */
   --error: #ff9e8a;                         /* light red, readable on dark brown */
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-body: 'Karla Variable', system-ui, sans-serif;
-  --surface: rgba(72, 45, 26, 0.82)
 }
 
 body {
@@ -41,6 +40,7 @@ body {
 .card {
   width: 100%;
   max-width: 360px;
+  margin-inline: auto;      /* centered horizontally inside wider containers like .page */
   background: var(--surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);   /* older Safari */
@@ -143,4 +143,44 @@ a {
   margin: 0;
   font-size: 0.9rem;
   text-align: center;
+}
+
+
+/* ---------- Reusable pieces ---------- */
+
+/* A link that looks like the main button (use for links that go to another page) */
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+/* Quieter look; works on links (with .btn) and on <button>.
+   After .btn in the file, so its colours win when both classes are used. */
+.btn-secondary {
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--cream);
+}
+
+/* Content area of logged-in pages: centered column, not full screen height like .center */
+.page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  box-sizing: border-box;
 }

@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import { GuestRoute, ProtectedRoute } from './auth/RouteGuards'
+import AppLayout from './components/AppLayout'
 import BackgroundLayout from './components/BackgroundLayout'
 import AuthPage from './AuthPage'
 import HomePage from './HomePage'
@@ -26,8 +27,12 @@ function App() {
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
           </Route>
 
+          {/* ProtectedRoute checks the login first, then AppLayout draws the header,
+              then the page itself. New logged-in pages go inside the AppLayout route. */}
           <Route element={<ProtectedRoute />}>
-            <Route path="/trips" element={<HomePage />} />
+            <Route element={<AppLayout />}>
+              <Route path="/trips" element={<HomePage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={

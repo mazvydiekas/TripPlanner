@@ -23,9 +23,8 @@ function LandingPage() {
         </p>
 
         <div className={styles.actions}>
-          {/* Links, not buttons: they go to another page. They're only styled like buttons. */}
-          <Link to="/register" className={styles.primary}>Get started</Link>
-          <Link to="/login" className={styles.secondary}>Log in</Link>
+            <Link to="/register" className="btn">Get started</Link>
+            <Link to="/login" className="btn btn-secondary">Log in</Link>
         </div>
 
         <ul className={styles.features}>
