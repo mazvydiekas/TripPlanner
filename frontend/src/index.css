@@ -1,26 +1,31 @@
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
-  --bg: #f4f5f7;
-  --card: #ffffff;
-  --border: #d9dce1;
-  --accent: #2563eb;
-  --error: #c62828;
-}
+  font-size: 112.5%;        /* 18px instead of the browser's 16px */
+  font-family: var(--font-body);
+  color-scheme: dark;       /* one dark brown theme: browser defaults (scrollbars, autofill) match it */
+  color: var(--cream);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16181d;
-    --card: #22252b;
-    --border: #3a3e46;
-    --accent: #4f8cff;
-    --error: #ff6b6b;
-  }
+  --bg: #482D1A;                            /* chocolate brown wallpaper */
+  --cream: #F0DBC0;                         /* stars, text, buttons */
+  --surface: rgba(72, 45, 26, 0.82);        /* see-through cards and header */
+  --field: rgba(0, 0, 0, 0.25);             /* see-through inputs */
+  --border: rgba(240, 219, 192, 0.3);       /* cream at 30% */
+  --error: #ff9e8a;                         /* light red, readable on dark brown */
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Karla Variable', system-ui, sans-serif;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background-color: var(--bg);
+  /* Three layers of dots ("stars"), each repeating at its own size and offset,
+     so the pattern doesn't look like a regular grid */
+  background-image:
+    radial-gradient(circle, var(--cream) 2px, transparent 2.5px),
+    radial-gradient(circle, var(--cream) 1px, transparent 1.5px),
+    radial-gradient(circle, var(--cream) 3px, transparent 3.5px);
+  background-size: 180px 180px, 110px 110px, 260px 260px;
+  background-position: 20px 40px, 70px 10px, 130px 150px;
 }
 
 .center {
@@ -31,10 +36,14 @@ body {
   box-sizing: border-box;
 }
 
+/* See-through card: the city band stays faintly visible behind it, blurred so the text stays readable */
 .card {
   width: 100%;
   max-width: 360px;
-  background: var(--card);
+  margin-inline: auto;      /* centered horizontally inside wider containers like .page */
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);   /* older Safari */
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
@@ -42,6 +51,7 @@ body {
   flex-direction: column;
   gap: 14px;
   box-sizing: border-box;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .card h1 {
@@ -53,7 +63,11 @@ body {
   margin: 0 0 4px;
   font-size: 1.05rem;
   font-weight: 500;
-  opacity: 0.75;
+  opacity: 0.8;
+}
+
+.card p {
+  margin: 0;
 }
 
 label {
@@ -63,22 +77,50 @@ label {
   font-size: 0.9rem;
 }
 
+h1, h2 {
+  font-family: var(--font-display);
+}
+
+/* Form controls don't inherit the page font by default (browsers give them a system font).
+   Placed above the input / button rules so their own styles still win. */
+input, button {
+  font: inherit;
+}
+
 input {
   padding: 9px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 1rem;
-  background: transparent;
+  color: var(--cream);
+  background: var(--field);
+}
+
+/* Clear focus: brighter border + outline, so keyboard users always see where they are */
+input:focus-visible {
+  border-color: var(--cream);
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
 }
 
 button {
   padding: 10px;
   border: none;
   border-radius: 8px;
-  background: var(--accent);
-  color: white;
+  background: var(--cream);
+  color: var(--bg);
   font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -86,12 +128,9 @@ button:disabled {
   cursor: default;
 }
 
-button.link {
-  padding: 0;
-  background: none;
-  color: var(--accent);
-  font-size: inherit;
-  text-decoration: underline;
+a {
+  color: var(--cream);
+  font-weight: 600;
 }
 
 .error {
@@ -104,4 +143,44 @@ button.link {
   margin: 0;
   font-size: 0.9rem;
   text-align: center;
+}
+
+
+/* ---------- Reusable pieces ---------- */
+
+/* A link that looks like the main button (use for links that go to another page) */
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+/* Quieter look; works on links (with .btn) and on <button>.
+   After .btn in the file, so its colours win when both classes are used. */
+.btn-secondary {
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--cream);
+}
+
+/* Content area of logged-in pages: centered column, not full screen height like .center */
+.page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  box-sizing: border-box;
 }

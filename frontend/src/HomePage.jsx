@@ -1,14 +1,14 @@
 import { useAuth } from './auth/AuthContext'
 
+// Placeholder until C3 (trips list). Logout lives in the header (AppLayout) now.
 function HomePage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
 
   return (
-    <main className="center">
+    <main className="page">
       <div className="card">
-        <h1>Hello, {user.firstName}! 👋</h1>
-        <p>You are logged in as <strong>{user.username}</strong>.</p>
-        <button onClick={logout}>Log out</button>
+        <h1>Welcome, {user.firstName}! 👋</h1>
+        <p>Your trips will appear here.</p>
       </div>
     </main>
   )
