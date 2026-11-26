@@ -1,9 +1,10 @@
-import { Link, Navigate, Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import { GuestRoute, ProtectedRoute } from './auth/RouteGuards'
 import BackgroundLayout from './components/BackgroundLayout'
 import AuthPage from './AuthPage'
 import HomePage from './HomePage'
+import LandingPage from './LandingPage'
 
 function App() {
   const { loading } = useAuth()
@@ -18,9 +19,8 @@ function App() {
         <main className="center">Loading…</main>
       ) : (
         <Routes>
-          <Route path="/" element={<Navigate to="/trips" replace />} />
-
           <Route element={<GuestRoute />}>
+            <Route path="/" element={<LandingPage />} />
             {/* key: a different key makes React build a fresh AuthPage, so the form and error reset */}
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
@@ -32,7 +32,7 @@ function App() {
 
           <Route path="*" element={
             <main className="center">
-              <p>Page not found. <Link to="/">Go home</Link></p>
+              <p className="card">Page not found. <Link to="/">Go home</Link></p>
             </main>
           } />
         </Routes>

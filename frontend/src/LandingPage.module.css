@@ -1,0 +1,118 @@
+/* Own panel instead of reusing .card: the global rule ".card h1 { font-size: 1.6rem }"
+   is more specific than a single class (.title), so a big heading inside .card would stay small. */
+.hero {
+  width: 100%;
+  max-width: 800px;
+  box-sizing: border-box;
+  padding: 100px 60px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+
+  /* Same glass look as .card (variables from index.css) */
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.title {
+  margin: 0;
+  /* Grows with the screen width, but never below 2rem or above 3.2rem */
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.lead {
+  margin: 0;
+  max-width: 46ch;          /* ~46 characters per line: comfortable to read */
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;          /* on a narrow phone the two buttons stack instead of squeezing */
+  justify-content: center;
+  gap: 12px;
+}
+
+.primary,
+.secondary {
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--cream);
+  color: var(--bg);
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--cream);
+}
+
+.primary:hover,
+.secondary:hover {
+  filter: brightness(1.08);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.features {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 20px 0 0;
+  width: 100%;
+  border-top: 1px solid var(--border);
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  font-size: 0.85rem;
+}
+
+.features li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.features span {
+  opacity: 0.75;
+  line-height: 1.4;
+}
+
+/* Phones: features under each other */
+@media (max-width: 560px) {
+  .hero {
+    padding: 32px 22px;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+}

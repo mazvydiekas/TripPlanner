@@ -1,4 +1,5 @@
 :root {
+  font-size: 112.5%;        /* 18px instead of the browser's 16px */
   font-family: var(--font-body);
   color-scheme: dark;       /* one dark brown theme: browser defaults (scrollbars, autofill) match it */
   color: var(--cream);
@@ -10,7 +11,8 @@
   --border: rgba(240, 219, 192, 0.3);       /* cream at 30% */
   --error: #ff9e8a;                         /* light red, readable on dark brown */
   --font-display: 'Fraunces Variable', Georgia, serif;
-  --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-body: 'Karla Variable', system-ui, sans-serif;
+  --surface: rgba(72, 45, 26, 0.82)
 }
 
 body {
@@ -40,8 +42,8 @@ body {
   width: 100%;
   max-width: 360px;
   background: var(--surface);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);   /* older Safari */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);   /* older Safari */
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
