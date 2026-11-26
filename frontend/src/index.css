@@ -1,5 +1,5 @@
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   color-scheme: dark;       /* one dark brown theme: browser defaults (scrollbars, autofill) match it */
   color: var(--cream);
 
@@ -9,6 +9,8 @@
   --field: rgba(0, 0, 0, 0.25);             /* see-through inputs */
   --border: rgba(240, 219, 192, 0.3);       /* cream at 30% */
   --error: #ff9e8a;                         /* light red, readable on dark brown */
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
 }
 
 body {
@@ -71,6 +73,16 @@ label {
   flex-direction: column;
   gap: 4px;
   font-size: 0.9rem;
+}
+
+h1, h2 {
+  font-family: var(--font-display);
+}
+
+/* Form controls don't inherit the page font by default (browsers give them a system font).
+   Placed above the input / button rules so their own styles still win. */
+input, button {
+  font: inherit;
 }
 
 input {
