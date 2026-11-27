@@ -2,8 +2,8 @@
 // and the browser sends the auth cookie automatically.
 async function request(method, url, body) {
   const response = await fetch(url, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    method : method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined, // passing undefined to fetch is same as leaving option out
     body: body ? JSON.stringify(body) : undefined,
   })
 
@@ -29,7 +29,7 @@ function errorMessage(data) {
 }
 
 export const getMe = () => request('GET', '/api/auth/me')
-export const login = (username, password) =>
-  request('POST', '/api/auth/login', { username, password })
+export const login = (username, password) => request('POST', '/api/auth/login', { username, password })
 export const register = (user) => request('POST', '/api/auth/register', user)
 export const logout = () => request('POST', '/api/auth/logout')
+export const getTrips = () => request('GET', '/api/trips')

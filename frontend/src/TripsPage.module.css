@@ -1,0 +1,44 @@
+.title {
+  margin: 0 0 24px;
+  font-size: 2rem;
+}
+
+/* As many 260px+ columns as fit; one column on phones */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* Same glass look as .card, but full width of its grid cell */
+.trip {
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.trip h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+.trip p {
+  margin: 0;
+}
+
+.city {
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
