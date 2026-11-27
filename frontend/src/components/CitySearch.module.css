@@ -1,0 +1,42 @@
+/* The list is positioned against this box, so it opens right under the input */
+.wrap {
+  position: relative;
+}
+
+/* Floats over the content below instead of pushing it down */
+.list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--bg);        /* solid, so the text behind doesn't shine through */
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.option {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cream);
+  font-weight: 400;
+  text-align: left;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--field);
+}
+
+.none {
+  padding: 8px 10px;
+  opacity: 0.7;
+}

@@ -33,3 +33,4 @@ export const login = (username, password) => request('POST', '/api/auth/login', 
 export const register = (user) => request('POST', '/api/auth/register', user)
 export const logout = () => request('POST', '/api/auth/logout')
 export const getTrips = () => request('GET', '/api/trips')
+export const geocode = (text) => request('GET', `/api/places/geocode?text=${encodeURIComponent(text)}`)
