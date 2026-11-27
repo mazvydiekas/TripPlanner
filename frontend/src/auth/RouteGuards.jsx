@@ -19,7 +19,7 @@ export function GuestRoute() {
   const { user } = useAuth()
   const location = useLocation()
 
-  if (user) return <Navigate to={location.state?.from?.pathname ?? '/trips'} replace />
+  if (user) return <Navigate to={location.state?.from?.pathname ?? '/home'} replace />
 
   return <Outlet />
 }

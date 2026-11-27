@@ -4,8 +4,10 @@ import { GuestRoute, ProtectedRoute } from './auth/RouteGuards'
 import AppLayout from './components/AppLayout'
 import BackgroundLayout from './components/BackgroundLayout'
 import AuthPage from './AuthPage'
-import HomePage from './HomePage'
+import TripsPage from './TripsPage'
 import LandingPage from './LandingPage'
+import HomePage from './HomePage'
+import NewTripPage from './NewTripPage'
 
 function App() {
   const { loading } = useAuth()
@@ -31,7 +33,9 @@ function App() {
               then the page itself. New logged-in pages go inside the AppLayout route. */}
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
-              <Route path="/trips" element={<HomePage />} />
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/trips" element={<TripsPage />} />
+              <Route path="/trips/new" element={<NewTripPage />} />
             </Route>
           </Route>
 

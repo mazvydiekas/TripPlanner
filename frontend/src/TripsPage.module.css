@@ -1,0 +1,66 @@
+/* Title left, button right; wraps under each other on narrow screens */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* Dashed box = "nothing here yet" */
+.empty {
+  padding: 40px 20px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* As many 260px+ columns as fit; one column on phones */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* Darker tile on the glass .page panel (glass on glass would look muddy) */
+.trip {
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.trip h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+.trip p {
+  margin: 0;
+}
+
+.city {
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}

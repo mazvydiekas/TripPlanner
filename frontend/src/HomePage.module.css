@@ -1,0 +1,90 @@
+.hero {
+  max-width: 820px;
+  margin: 8vh auto 0;          /* a bit below the top, not glued to the header */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 1.1rem;
+  opacity: 0.75;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);   /* grows with the screen, within limits */
+  line-height: 1.05;
+}
+
+/* The box looks like one big input; the textarea and button sit inside it */
+.form {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+}
+
+/* Focus ring on the whole box while typing in the textarea */
+.form:focus-within {
+  border-color: var(--cream);
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
+
+.prompt {
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;               /* the form shows the focus instead */
+  background: transparent;
+  color: var(--cream);
+  font: inherit;               /* textareas don't inherit the page font by default */
+  font-size: 1.25rem;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.prompt::placeholder {
+  color: var(--cream);
+  opacity: 0.5;
+}
+
+.send {
+  padding: 0 28px;
+  border-radius: 12px;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.example {
+  padding: 6px 14px;
+  border-radius: 999px;        /* pill shape */
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.more {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+@media (max-width: 560px) {
+  .form {
+    flex-direction: column;
+  }
+
+  .send {
+    padding: 12px;
+  }
+}
