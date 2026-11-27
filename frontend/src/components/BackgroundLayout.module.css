@@ -43,6 +43,11 @@
   to   { transform: translateX(-50%); }
 }
 
+/* Logged in: the band stays where it is */
+.paused {
+  animation-play-state: paused;
+}
+
 /* Users who asked their system for less motion get a still band */
 @media (prefers-reduced-motion: reduce) {
   .track {

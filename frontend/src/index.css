@@ -176,11 +176,20 @@ a {
   color: var(--cream);
 }
 
-/* Content area of logged-in pages: centered column, not full screen height like .center */
+/* Logged-in pages: one see-through panel filling the whole screen below the header.
+   The city band shows blurred through it. Needs AppLayout's .frame (flex column). */
 .page {
+  flex: 1;                     /* takes all height left under the header */
   width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 32px 16px;
+  padding: 40px 32px;
   box-sizing: border-box;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding: 24px 16px;
+  }
 }

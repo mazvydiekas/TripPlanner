@@ -11,14 +11,15 @@ function AppLayout() {
   const navClass = ({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link)
 
   return (
-    <>
+    // Full-height column: header on top, the page panel (.page, flex: 1) fills the rest
+    <div className={styles.frame}>
       <header className={styles.header}>
         <div className={styles.inner}>
-          <Link to="/trips" className={styles.logo}>TripPlanner</Link>
+          <Link to="/home" className={styles.logo}>TripPlanner</Link>
 
           <nav className={styles.nav}>
+            <NavLink to="/home" className={navClass}>Plan a trip</NavLink>
             <NavLink to="/trips" className={navClass}>My trips</NavLink>
-            {/* C6 will add: <NavLink to="/generate">Plan with AI</NavLink> */}
           </nav>
 
           <div className={styles.user}>
@@ -31,7 +32,7 @@ function AppLayout() {
       </header>
 
       <Outlet />
-    </>
+    </div>
   )
 }
 
