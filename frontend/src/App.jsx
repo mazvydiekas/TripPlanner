@@ -7,6 +7,7 @@ import AuthPage from './AuthPage'
 import TripsPage from './TripsPage'
 import LandingPage from './LandingPage'
 import HomePage from './HomePage'
+import NewTripPage from './NewTripPage'
 
 function App() {
   const { loading } = useAuth()
@@ -34,6 +35,7 @@ function App() {
             <Route element={<AppLayout />}>
               <Route path="/home" element={<HomePage />} />
               <Route path="/trips" element={<TripsPage />} />
+              <Route path="/trips/new" element={<NewTripPage />} />
             </Route>
           </Route>
 

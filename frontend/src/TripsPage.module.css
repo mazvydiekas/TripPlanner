@@ -1,6 +1,31 @@
+/* Title left, button right; wraps under each other on narrow screens */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
 .title {
-  margin: 0 0 24px;
+  margin: 0;
   font-size: 2rem;
+}
+
+/* Dashed box = "nothing here yet" */
+.empty {
+  padding: 40px 20px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty p {
+  margin: 0;
 }
 
 /* As many 260px+ columns as fit; one column on phones */

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { getTrips } from './api'
 import { useAuth } from './auth/AuthContext'
 import styles from './TripsPage.module.css'
@@ -26,15 +27,22 @@ function TripsPage() {
 
   return (
     <main className="page">
-      <h1 className={styles.title}>Your trips</h1>
+      <div className={styles.top}>
+        <h1 className={styles.title}>Your trips</h1>
+        <Link to="/trips/new" className="btn">+ New trip</Link>
+      </div>
 
-      {error && <p className="card error">{error}</p>}
+      {error && <p className="error">{error}</p>}
 
       {!error && trips === null && <p>Loading trips…</p>}
 
       {trips?.length === 0 && (
-        <div className="card">
-          <p>No trips yet, {user.firstName}. Your trips will appear here.</p>
+        <div className={styles.empty}>
+          <p>No trips yet, {user.firstName}.</p>
+          <p>
+            <Link to="/home">Let the AI plan one</Link> or{' '}
+            <Link to="/trips/new">create one yourself</Link>.
+          </p>
         </div>
       )}
 
