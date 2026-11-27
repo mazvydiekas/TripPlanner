@@ -1,0 +1,30 @@
+.form {
+  max-width: 520px;
+  margin: 24px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* Start and end date side by side; under each other on phones */
+.dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.optional {
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+@media (max-width: 560px) {
+  .dates {
+    grid-template-columns: 1fr;
+  }
+}
