@@ -88,3 +88,15 @@
     padding: 12px;
   }
 }
+
+/* The agent's answer when it didn't make a trip */
+.reply {
+  margin: 24px auto 0;
+  max-width: 520px;
+  padding: 14px 18px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: left;
+  white-space: pre-line;   /* keep the agent's line breaks */
+}
