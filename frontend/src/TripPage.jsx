@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { getTrip } from './api'
+import { Link, useNavigate, useParams } from 'react-router'
+import { deleteTrip, getTrip } from './api'
 import TripMap from './components/TripMap'
 import DayTimeline from './components/DayTimeline'
 import { dayColor } from './dayColors'
+import { formatDates } from './formatDates'
 import styles from './TripPage.module.css'
 
 function TripPage() {
   const { id } = useParams()                 // "/trips/7" → id = "7"
   const [trip, setTrip] = useState(null)     // null = still loading
   const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const [confirming, setConfirming] = useState(false)  // true = "Delete? Yes / Cancel" is showing
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let ignore = false                       // same StrictMode guard as TripsPage
@@ -23,6 +27,18 @@ function TripPage() {
       })
     return () => { ignore = true }
   }, [id])                                   // reload when the URL id changes
+
+  async function handleDelete() {
+    setDeleting(true)
+    try {
+      await deleteTrip(id)
+      navigate('/trips', { replace: true })  // replace: "Back" won't return to a deleted trip
+    } catch (err) {
+      setError(err.message)
+      setDeleting(false)
+      setConfirming(false)
+    }
+  }
 
   if (error) return (
     <main className="page">
@@ -44,8 +60,32 @@ function TripPage() {
   return (
     <main className="page">
       <Link to="/trips">← Back to trips</Link>
-      <h1>{trip.title}</h1>
-      <p>{trip.city} · {trip.startDate} – {trip.endDate}</p>
+
+      <header className={styles.top}>
+        <div>
+          <h1 className={styles.title}>{trip.title}</h1>
+          <p className={styles.meta}>
+            {trip.city} · {formatDates(trip.startDate, trip.endDate)} · {trip.days.length} {trip.days.length === 1 ? 'day' : 'days'}
+          </p>
+        </div>
+
+        {/* Two-step delete: the first click asks, the second one deletes */}
+        {confirming ? (
+          <div className={styles.confirm}>
+            <span>Delete this trip?</span>
+            <button className={`btn ${styles.danger}`} onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Yes, delete'}
+            </button>
+            <button className="btn btn-secondary" onClick={() => setConfirming(false)} disabled={deleting}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button className="btn btn-secondary" onClick={() => setConfirming(true)}>
+            Delete trip
+          </button>
+        )}
+      </header>
 
       <div className={styles.layout}>
         <TripMap trip={trip} />
@@ -54,6 +94,7 @@ function TripPage() {
             <DayTimeline
               key={day.id ?? day.order}
               day={day}
+              dayNumber={i + 1}
               color={dayColor(i)}
               firstNumber={firstNumbers[i]}
               currency={trip.localCurrency}

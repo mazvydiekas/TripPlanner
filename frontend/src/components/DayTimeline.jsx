@@ -16,7 +16,7 @@ function formatDuration(minutes) {
   return h ? `${h} h` : `${m} min`
 }
 
-function DayTimeline({ day, color, firstNumber, currency }) {
+function DayTimeline({ day, dayNumber, color, firstNumber, currency }) {
   const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR' })
 
   return (
@@ -24,7 +24,7 @@ function DayTimeline({ day, color, firstNumber, currency }) {
     <section className={styles.day} style={{ '--day-color': color }}>
       <header className={styles.header}>
         <span className={styles.dot} />
-        <h2>Day {day.order + 1}</h2>
+        <h2>Day {dayNumber}</h2>
         <span className={styles.date}>{formatDate(day.date)}</span>
       </header>
 
