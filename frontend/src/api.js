@@ -28,6 +28,53 @@ function errorMessage(data) {
   return data?.detail ?? data?.title ?? 'Something went wrong.'
 }
 
+// POST that answers with Server-Sent Events (/generate/stream and /replan/stream).
+// Calls onProgress(message) for each "progress" event and returns the "result" event's data.
+async function streamRequest(url, body, onProgress) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+  // 400 / 404 arrive as normal JSON errors, before the stream starts
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const error = new Error(errorMessage(data))
+    error.status = response.status
+    throw error
+  }
+
+  // The body arrives in pieces; one event = "event: name\ndata: {json}\n\n"
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+
+    // A piece can end in the middle of an event, so only handle the complete ones
+    const events = buffer.split('\n\n')
+    buffer = events.pop()   // the unfinished rest waits for the next piece
+
+    for (const text of events) {
+      const name = text.match(/^event: (.*)$/m)?.[1]
+      const data = JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? 'null')
+
+      if (name === 'progress') onProgress(data.message)
+      if (name === 'result') return data
+      if (name === 'error') {
+        const error = new Error(errorMessage(data))   // same { title, detail } shape as normal errors
+        error.status = data?.status
+        throw error
+      }
+    }
+  }
+
+  throw new Error('The connection closed before the trip was ready.')
+}
+
 export const getMe = () => request('GET', '/api/auth/me')
 export const login = (username, password) => request('POST', '/api/auth/login', { username, password })
 export const register = (user) => request('POST', '/api/auth/register', user)
@@ -37,3 +84,5 @@ export const geocode = (text) => request('GET', `/api/places/geocode?text=${enco
 export const createTrip = (trip) => request('POST', '/api/trips', trip)
 export const getTrip = (id) => request('GET', `/api/trips/${id}`)
 export const deleteTrip = (id) => request('DELETE', `/api/trips/${id}`)
+export const generateTrip = (prompt, onProgress) => streamRequest('/api/trips/generate/stream', { prompt }, onProgress)
+export const replanTrip = (id, prompt, onProgress) => streamRequest(`/api/trips/${id}/replan/stream`, { prompt }, onProgress)
