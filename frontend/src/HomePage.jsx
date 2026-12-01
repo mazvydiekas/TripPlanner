@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { generateTrip } from './api'
+import ProgressSteps from './components/ProgressSteps'
 import styles from './HomePage.module.css'
 
 // Clicking one fills the prompt box, so new users see what kind of text works
@@ -76,17 +77,7 @@ function HomePage() {
           </button>
         </form>
 
-        {/* Live progress: finished steps get a tick, the last one pulses */}
-        {working && (
-          <ol className={styles.steps} aria-live="polite">
-            {steps.length === 0 && <li className={`${styles.step} ${styles.current}`}>Starting…</li>}
-            {steps.map((text, i) => (
-              <li key={i} className={`${styles.step} ${i === steps.length - 1 ? styles.current : ''}`}>
-                {text}
-              </li>
-            ))}
-          </ol>
-        )}
+        {working && <ProgressSteps steps={steps} />}
 
         {reply && <p className={styles.reply}>{reply}</p>}
         {error && <p className="error">{error}</p>}

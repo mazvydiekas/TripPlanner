@@ -1,0 +1,47 @@
+/* Live progress list: done steps ticked, the current one pulses */
+.steps {
+  list-style: none;
+  margin: 24px auto 0;
+  padding: 0;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.6;
+}
+
+.step::before {
+  content: '✓';
+  width: 1.2em;
+  text-align: center;
+}
+
+/* The step happening now: full brightness, pulsing dot instead of a tick */
+.current {
+  opacity: 1;
+}
+
+.current::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  margin: 0 0.2em;
+  border-radius: 50%;
+  background: var(--cream);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .current::before { animation: none; }
+}
