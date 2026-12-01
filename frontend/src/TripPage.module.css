@@ -1,0 +1,46 @@
+/* Phones: map on top, timeline under it. Wide screens: side by side. */
+.layout {
+  display: grid;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+/* Title + details left, delete right; wraps on narrow screens */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.meta {
+  margin: 4px 0 0;
+  opacity: 0.75;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Red "Yes, delete" so the dangerous button stands out */
+.danger {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--bg);
+}

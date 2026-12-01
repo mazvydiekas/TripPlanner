@@ -40,10 +40,27 @@
 
 /* Darker tile on the glass .page panel (glass on glass would look muddy) */
 .trip {
+  display: block;            /* a link is inline by default; block fills the grid cell */
+  height: 100%;              /* same height for all cards in a row */
+  box-sizing: border-box;
+  color: inherit;            /* no blue link text… */
+  text-decoration: none;     /* …and no underline */
   background: var(--field);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.trip:hover,
+.trip:focus-visible {
+  border-color: var(--cream);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip { transition: none; }
+  .trip:hover, .trip:focus-visible { transform: none; }
 }
 
 .trip h2 {
