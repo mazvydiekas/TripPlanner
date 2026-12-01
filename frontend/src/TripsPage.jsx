@@ -49,12 +49,15 @@ function TripsPage() {
       {trips?.length > 0 && (
         <ul className={styles.grid}>
           {trips.map((trip) => (
-            <li key={trip.id} className={styles.trip}>
-              <h2>{trip.title}</h2>
-              <p className={styles.city}>{trip.city}</p>
-              <p className={styles.meta}>
-                {formatDates(trip.startDate, trip.endDate)} · {trip.dayCount} {trip.dayCount === 1 ? 'day' : 'days'}
-              </p>
+            <li key={trip.id}>
+              {/* The whole card is the link */}
+              <Link to={`/trips/${trip.id}`} className={styles.trip}>
+                <h2>{trip.title}</h2>
+                <p className={styles.city}>{trip.city}</p>
+                <p className={styles.meta}>
+                  {formatDates(trip.startDate, trip.endDate)} · {trip.dayCount} {trip.dayCount === 1 ? 'day' : 'days'}
+                </p>
+              </Link>
             </li>
           ))}
         </ul>

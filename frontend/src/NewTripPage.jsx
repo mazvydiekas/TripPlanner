@@ -43,7 +43,7 @@ function NewTripPage() {
     setSaving(true)
     setError('')
     try {
-      await createTrip({
+      const created = await createTrip({
         title: title.trim() || `Trip to ${city.name}`,
         city: city.name,
         latitude: city.latitude,
@@ -51,7 +51,7 @@ function NewTripPage() {
         startDate,
         endDate,
       })
-      navigate('/trips')   // C4: go to the new trip's own page instead
+      navigate(`/trips/${created.id}`)   // POST returns the saved trip, with its new id
     } catch (err) {
       setError(err.message)
       setSaving(false)
