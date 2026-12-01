@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getTrip } from './api'
 import TripMap from './components/TripMap'
+import DayTimeline from './components/DayTimeline'
+import { dayColor } from './dayColors'
+import styles from './TripPage.module.css'
 
 function TripPage() {
   const { id } = useParams()                 // "/trips/7" → id = "7"
@@ -30,22 +33,34 @@ function TripPage() {
 
   if (!trip) return <main className="page"><p>Loading trip…</p></main>
 
+  // Each day's first stop number continues from the day before, like on the map
+  let next = 1
+  const firstNumbers = trip.days.map((day) => {
+    const first = next
+    next += day.stops.length
+    return first
+  })
+
   return (
     <main className="page">
       <Link to="/trips">← Back to trips</Link>
       <h1>{trip.title}</h1>
       <p>{trip.city} · {trip.startDate} – {trip.endDate}</p>
-      <TripMap trip={trip} />
 
-      {trip.days.map((day) => (
-        <section key={day.id ?? day.order}>
-          <h2>Day {day.order + 1} · {day.date}</h2>
-          {day.weatherSummary && <p>{day.weatherSummary}</p>}
-          {day.stops.length === 0
-            ? <p>No stops yet.</p>
-            : <ol>{day.stops.map((s) => <li key={s.id ?? s.order}>{s.startTime} {s.name}</li>)}</ol>}
-        </section>
-      ))}
+      <div className={styles.layout}>
+        <TripMap trip={trip} />
+        <div>
+          {trip.days.map((day, i) => (
+            <DayTimeline
+              key={day.id ?? day.order}
+              day={day}
+              color={dayColor(i)}
+              firstNumber={firstNumbers[i]}
+              currency={trip.localCurrency}
+            />
+          ))}
+        </div>
+      </div>
     </main>
   )
 }

@@ -1,0 +1,13 @@
+/* Phones: map on top, timeline under it. Wide screens: side by side. */
+.layout {
+  display: grid;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
