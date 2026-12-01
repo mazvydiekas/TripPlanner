@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getTrip } from './api'
+import TripMap from './components/TripMap'
 
 function TripPage() {
   const { id } = useParams()                 // "/trips/7" → id = "7"
@@ -34,6 +35,7 @@ function TripPage() {
       <Link to="/trips">← Back to trips</Link>
       <h1>{trip.title}</h1>
       <p>{trip.city} · {trip.startDate} – {trip.endDate}</p>
+      <TripMap trip={trip} />
 
       {trip.days.map((day) => (
         <section key={day.id ?? day.order}>
