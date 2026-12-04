@@ -141,6 +141,8 @@ Steps C1–C4 only need what already exists.
 
 - [x] **C4.** Trip view: Leaflet map with numbered markers + day-by-day timeline – branch `frontend-trip-view` (2026-12-01). `/trips/:id` (`TripPage`); trip cards link there and `NewTripPage` goes there after create. `components/TripMap`: `leaflet` + `react-leaflet` v5, OSM tiles, numbered `divIcon` markers (no default marker images → no Vite icon bug), colour per day from shared `dayColors.js`, dashed straight `Polyline` per day (real routes in C5), `bounds` fit to all stops (`maxZoom` 15), city centre when empty, `isolation: isolate` so the map scrolls under the sticky header. `components/DayTimeline`: day dot + date + weather, stops numbered like the map, time · duration, category pill, cost in `localCurrency`, note. Two columns from 960px. Header: city · `formatDates` range (shared `formatDates.js`) · day count. Gotcha: backend `Day.Order` is 1-based → show the list position, not `order + 1`
 
+> **2026-12-04: hosting (Phase E) comes first now – see Phase E.** The note below applies after it.
+>
 > **Next session starts here (2026-12-01, later):** PR `frontend-generate` (C6 + C7) → main (if not merged yet), then new branch `frontend-place-info` for **C4.5 + C4.6** from main. Order (user's decision, 2026-12-01): ~~C6~~ → ~~C7~~ (done together on `frontend-generate`) → C4.5 + C4.6 → C5. Goal: finish the frontend fast with simple, easy-to-follow code. C5 is last and simplified: no drag-and-drop library, just buttons (remove stop, move up / down, "move to day" select) → `PUT /api/trips/{id}`; drag-and-drop only if time is left.
 - [ ] **C4.5.** Place info on the trip page (idea from the user, 2026-12-01): click a stop in the timeline → `GET /api/places/details?name=&lat=&lon=` (already built: Wikipedia → `PlaceDetailsDto` title, description, imageUrl, pageUrl; 404 when no article) → the stop card opens with photo, short description and "Read on Wikipedia" link; answers kept in state so a second click doesn't refetch. Small; next branch `frontend-place-info`
 - [ ] **C4.6.** Rename a trip (user's request, 2026-12-01): edit the title on the trip page (click the title or a ✎ button → text field, Enter / Save, Esc / Cancel). No backend change needed: `PUT /api/trips/{id}` takes `UpdateTripRequest(Title, Days)` → send the new title with the trip's current `days` unchanged; replace the page's trip with the answer. Small; same branch as C4.5
@@ -154,8 +156,55 @@ Steps C1–C4 only need what already exists.
 
 - [ ] Costs shown in the user's preferred currency; budget summary per day / trip
 - [ ] Seeder with a demo Porto trip
-- [ ] Deployment (frontend: Vercel / Netlify; backend: Render / Azure)
+- [ ] Deployment – see Phase E (self-hosting on the Raspberry Pi is the current idea)
 - [ ] Optional features from the project doc: packing list, sharing, export, multi-city, favourites, voice input, dark mode
+
+---
+
+## Phase E – Hosting (started 2026-12-04 – user's decision: do this before C4.5 / C4.6 / C5)
+
+> **Session 2026-12-04:** small fix straight to main first – `ProgressSteps` current step shows 3 jumping dots instead of the pulsing dot. Then hosting on the Raspberry Pi. **Decided:** Tailscale Funnel for access (E3), **manual** updates (E5, option 1) – no self-hosted GitHub runner because the repo will become public. After Phase E: back to `frontend-place-info` (C4.5 + C4.6), then C5.
+>
+> **Branch `pi-hosting` (project side, tested on the Mac before touching the Pi):**
+> - [ ] P1. Production-ready API (`Program.cs`): run migrations in every environment (now only in Development → empty DB in production), `IncludeDetailedErrors` only in Development, persist Data Protection keys to a folder from config (`DataProtection:KeysPath`) → Docker volume, so a rebuild / update doesn't log everyone out
+> - [ ] P2. API serves the built frontend (= E1): `UseDefaultFiles` + `UseStaticFiles` + `MapFallbackToFile("index.html")` (React Router URLs like `/trips/5` on refresh). One origin → cookies work, no nginx (and no SSE buffering problems)
+> - [ ] P3. One Docker image: root-level Dockerfile with a Node stage (`npm ci && npm run build`, `VITE_CARTO_KEY` as build arg) → `dist/` copied into the API's `wwwroot`
+> - [ ] P4. `docker-compose.prod.yml` (= E2) + `deploy.sh` (`git pull` + `docker compose -f docker-compose.prod.yml up -d --build`); README section "Running on a server"
+> - Then on the Pi: Docker, clone, `.env`, `./deploy.sh`, Tailscale Funnel → port 8080
+> - Before making the repo public: check git history for committed keys (`.env` is ignored, `devpassword` is dev-only)
+
+Run the whole app on the user's Raspberry Pi so classmates can use it, and keep shipping updates to it.
+
+**What runs on the Pi:** Postgres + API (both already in `docker-compose.yml`) + the built frontend. The LLM, Geoapify and OpenRouteService are cloud APIs, so the Pi only serves web pages and the database. Needs a Pi 4 / 5 with a 64-bit OS (ARM64 images exist for .NET and Postgres).
+
+**Work needed (~one evening):**
+- [ ] E1. Serve the frontend: `npm run build` → either ASP.NET serves `dist/` from `wwwroot`, or a small Caddy / nginx container serves it and proxies `/api` → API. One origin either way, so the cookie auth keeps working
+- [ ] E2. Production compose file: `ASPNETCORE_ENVIRONMENT=Production`, real DB password, Postgres port not exposed, keys from `.env`, `restart: unless-stopped`
+- [ ] E3. Pick how people reach it (options below) and set it up
+- [ ] E4. Protect the LLM key: spending limit at the provider, simple per-user rate limit on `/generate` and `/replan`
+- [ ] E5. Updates: **manual** (option 1, decided 2026-12-04) via `deploy.sh`
+- Note: `VITE_CARTO_KEY` (map tiles) is read at **build** time (`envDir: '../'` → root `.env`), so the `.env` must exist wherever `npm run build` runs. It ends up in the public JS anyway – fine for a tile key, never put secret keys in `VITE_` vars
+
+**How updates reach the Pi – options:**
+- **1. Manual:** SSH into the Pi → `git pull && docker compose -f docker-compose.prod.yml up -d --build`. Zero setup, builds on the Pi (a few minutes on a Pi 4/5). Good first step; with Tailscale, SSH works from anywhere
+- **2. GitHub Actions self-hosted runner on the Pi (rejected 2026-12-04 – repo goes public later):** the runner on the Pi asks GitHub for jobs (no open ports); a workflow `on: push: branches: [main]` runs `git pull` + `docker compose up -d --build` on the Pi. Merge a PR → live a few minutes later. Only safe on private repos: on a public repo a fork's PR can bring its own workflow that runs on the Pi
+- Later, if manual gets annoying: a cron job on the Pi running `deploy.sh` every few minutes (safe for a public repo – only code merged to `main` runs)
+- **3. Build in the cloud, Pi only pulls:** GitHub Actions builds ARM64 images (`docker buildx`) → GitHub Container Registry → Pi pulls new images (deploy job over SSH/Tailscale, or a cron `docker compose pull && up -d`). Fastest on the Pi, but most setup (registry login, multi-arch builds, secrets)
+
+**How classmates connect – options:**
+- **A. Phone hotspot (local network):** Pi + classmates join the user's hotspot, open `http://<pi-ip>:8080`. Free, no setup, but: everyone must join the hotspot (~5–10 devices max, uses mobile data), some phones block device-to-device traffic (test first), IP can change, plain HTTP (cookies marked `Secure` would break login)
+- **B. Tailscale Funnel:** free, fixed `https://<name>.<tailnet>.ts.net` URL, Pi can be on any internet (hotspot, home Wi-Fi)
+- **C. Cloudflare Tunnel:** free; quick tunnel gives a random `trycloudflare.com` URL that changes on restart; a fixed URL needs an own domain on Cloudflare (~€10/year). SSE streaming works through it
+- B / C: classmates use their own internet, HTTPS included, no port forwarding, Pi could even stay at home
+
+**Costs:**
+- Pi, Docker, Tailscale, Cloudflare Tunnel: free (domain ~€10/year only for C with a fixed URL)
+- Electricity: a few euros per year
+- Geoapify / OpenRouteService: free tiers (thousands of requests per day) – enough for a class
+- **LLM: the only real cost** – every generated / replanned trip is paid from the user's key (cents per trip on a small model like Haiku; more on bigger models). Set a monthly limit at the provider
+- Option A only: mobile data used by classmates
+
+**Risk:** SD cards can wear out / corrupt under Postgres writes – fine for a demo, USB SSD for long running.
 
 ---
 
@@ -167,3 +216,4 @@ Steps C1–C4 only need what already exists.
 4. **B1 → B6** (agent)
 5. **C5 → C7** (editing, generation, re-planning in the UI)
 6. **D** (polish)
+7. **E** (hosting on the Raspberry Pi – moved forward, started 2026-12-04)
