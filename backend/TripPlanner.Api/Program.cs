@@ -9,6 +9,7 @@ using Anthropic;
 using Google.GenAI;
 using OpenAI;
 using System.ClientModel;
+using Microsoft.AspNetCore.DataProtection;
 using TripPlanner.Api.Exceptions;
 using TripPlanner.Api.Data.Contexts;
 using TripPlanner.Api.Models;
@@ -71,6 +72,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+
+// Login cookies are encrypted with these keys. In Docker they go to a volume,
+// so rebuilding the container (= every update) doesn't log everyone out.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrEmpty(keysPath))
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -170,7 +177,7 @@ builder.Services.AddChatClient(sp =>
 .UseFunctionInvocation(configure: f =>
 {
     f.MaximumIterationsPerRequest = 10;
-    f.IncludeDetailedErrors = true; // dev only: sends exception messages to the LLM
+    f.IncludeDetailedErrors = builder.Environment.IsDevelopment(); // exception messages go to the LLM only in dev
 })
 .UseLogging();
 
@@ -181,17 +188,22 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+// Create / update the database tables on startup (dev and production)
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
-    using (var scope = app.Services.CreateScope())
-    {
-        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
-    }
-
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
         options.SwaggerEndpoint("/openapi/v1.json", "TripPlanner API"));
 }
+
+// Built React app (wwwroot, copied in by the Dockerfile): "/" → index.html, plus its JS / CSS files
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -199,5 +211,9 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapHealthChecks("/api/health");
+
+// Unknown API URLs stay a real 404 (not the React page)
+app.MapFallback("/api/{**rest}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();

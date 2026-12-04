@@ -166,10 +166,11 @@ Steps C1–C4 only need what already exists.
 > **Session 2026-12-04:** small fix straight to main first – `ProgressSteps` current step shows 3 jumping dots instead of the pulsing dot. Then hosting on the Raspberry Pi. **Decided:** Tailscale Funnel for access (E3), **manual** updates (E5, option 1) – no self-hosted GitHub runner because the repo will become public. After Phase E: back to `frontend-place-info` (C4.5 + C4.6), then C5.
 >
 > **Branch `pi-hosting` (project side, tested on the Mac before touching the Pi):**
-> - [ ] P1. Production-ready API (`Program.cs`): run migrations in every environment (now only in Development → empty DB in production), `IncludeDetailedErrors` only in Development, persist Data Protection keys to a folder from config (`DataProtection:KeysPath`) → Docker volume, so a rebuild / update doesn't log everyone out
-> - [ ] P2. API serves the built frontend (= E1): `UseDefaultFiles` + `UseStaticFiles` + `MapFallbackToFile("index.html")` (React Router URLs like `/trips/5` on refresh). One origin → cookies work, no nginx (and no SSE buffering problems)
-> - [ ] P3. One Docker image: root-level Dockerfile with a Node stage (`npm ci && npm run build`, `VITE_CARTO_KEY` as build arg) → `dist/` copied into the API's `wwwroot`
-> - [ ] P4. `docker-compose.prod.yml` (= E2) + `deploy.sh` (`git pull` + `docker compose -f docker-compose.prod.yml up -d --build`); README section "Running on a server"
+> - [x] P1. Production-ready API (`Program.cs`): run migrations in every environment (now only in Development → empty DB in production), `IncludeDetailedErrors` only in Development, persist Data Protection keys to a folder from config (`DataProtection:KeysPath`) → Docker volume, so a rebuild / update doesn't log everyone out
+> - [x] P2. API serves the built frontend (= E1): `UseDefaultFiles` + `UseStaticFiles` + `MapFallbackToFile("index.html")` (React Router URLs like `/trips/5` on refresh). One origin → cookies work, no nginx (and no SSE buffering problems)
+> - [x] P3. One Docker image: root-level Dockerfile with a Node stage (`npm ci && npm run build`, `VITE_CARTO_KEY` as build arg) → `dist/` copied into the API's `wwwroot`
+> - [x] P4. `docker-compose.prod.yml` (= E2) + `deploy.sh` (`git pull` + `docker compose -f docker-compose.prod.yml up -d --build`); README section "Running on a server"
+> - Gotcha found: Vite 8's Lightning CSS minifier keeps only the last of `backdrop-filter` / `-webkit-backdrop-filter` → write only the unprefixed one, the build adds the prefix
 > - Then on the Pi: Docker, clone, `.env`, `./deploy.sh`, Tailscale Funnel → port 8080
 > - Before making the repo public: check git history for committed keys (`.env` is ignored, `devpassword` is dev-only)
 
@@ -178,8 +179,8 @@ Run the whole app on the user's Raspberry Pi so classmates can use it, and keep 
 **What runs on the Pi:** Postgres + API (both already in `docker-compose.yml`) + the built frontend. The LLM, Geoapify and OpenRouteService are cloud APIs, so the Pi only serves web pages and the database. Needs a Pi 4 / 5 with a 64-bit OS (ARM64 images exist for .NET and Postgres).
 
 **Work needed (~one evening):**
-- [ ] E1. Serve the frontend: `npm run build` → either ASP.NET serves `dist/` from `wwwroot`, or a small Caddy / nginx container serves it and proxies `/api` → API. One origin either way, so the cookie auth keeps working
-- [ ] E2. Production compose file: `ASPNETCORE_ENVIRONMENT=Production`, real DB password, Postgres port not exposed, keys from `.env`, `restart: unless-stopped`
+- [x] E1. (done in P2/P3, 2026-12-04: ASP.NET serves `dist/` from `wwwroot`) Serve the frontend: `npm run build` → either ASP.NET serves `dist/` from `wwwroot`, or a small Caddy / nginx container serves it and proxies `/api` → API. One origin either way, so the cookie auth keeps working
+- [x] E2. (done in P4: `docker-compose.prod.yml`, project name `tripplanner-prod` so its volumes never mix with dev) Production compose file: `ASPNETCORE_ENVIRONMENT=Production`, real DB password, Postgres port not exposed, keys from `.env`, `restart: unless-stopped`
 - [ ] E3. Pick how people reach it (options below) and set it up
 - [ ] E4. Protect the LLM key: spending limit at the provider, simple per-user rate limit on `/generate` and `/replan`
 - [ ] E5. Updates: **manual** (option 1, decided 2026-12-04) via `deploy.sh`

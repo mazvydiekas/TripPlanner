@@ -43,7 +43,6 @@ body {
   margin-inline: auto;      /* centered horizontally inside wider containers like .page */
   background: var(--surface);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);   /* older Safari */
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
@@ -185,7 +184,6 @@ a {
   box-sizing: border-box;
   background: var(--surface);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 @media (max-width: 560px) {
