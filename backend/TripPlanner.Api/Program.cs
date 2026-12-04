@@ -177,7 +177,6 @@ builder.Services.AddChatClient(sp =>
 .UseFunctionInvocation(configure: f =>
 {
     f.MaximumIterationsPerRequest = 10;
-    f.IncludeDetailedErrors = true; // dev only: sends exception messages to the LLM
     f.IncludeDetailedErrors = builder.Environment.IsDevelopment(); // exception messages go to the LLM only in dev
 })
 .UseLogging();
@@ -186,8 +185,6 @@ builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
-
-app.UseExceptionHandler();
 
 app.UseExceptionHandler();
 
