@@ -201,11 +201,19 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/openapi/v1.json", "TripPlanner API"));
 }
 
+// Built React app (wwwroot, copied in by the Dockerfile): "/" → index.html, plus its JS / CSS files
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.MapHealthChecks("/api/health");
+
+// Unknown API URLs stay a real 404 (not the React page)
+app.MapFallback("/api/{**rest}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
