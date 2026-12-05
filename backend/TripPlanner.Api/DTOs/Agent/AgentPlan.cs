@@ -27,7 +27,7 @@ public record AgentDay(
     List<AgentStop> Stops);
 
 public record AgentStop(
-    [property: Description("Exact name as returned by search_places.")]
+    [property: Description("Exact name as returned by find_place or search_places.")]
     string Name,
     double Latitude,
     double Longitude,
