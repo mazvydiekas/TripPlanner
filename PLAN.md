@@ -26,6 +26,16 @@ React ──► Controllers ──► TripService ──► TripRepository ─�
 
 ---
 
+## ▶ Remaining work (decided 2026-12-05)
+
+1. **B7** – better places: the model suggests places from its own knowledge, a new `find_place` tool checks they are real (branch `llm-suggested-places`) – **now**
+2. **C4.5 + C4.6** – Wikipedia place info + rename trip on the trip page (branch `frontend-place-info`)
+3. **Small design polish** (Phase D, first item)
+
+Everything else (C5 manual editing, B6 eval steps 23–26, other Phase D extras) is not planned for now.
+
+---
+
 ## ✅ Done
 
 - [x] Authentication (register, login, JWT)
@@ -94,7 +104,7 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
 - [x] Keep tokens low: every round resends all earlier tool results (landmark question = 41k tokens) → prompt asks for independent tool calls in the same step; tool results trimmed (geocode without duplicate name/country, coordinates rounded to 5 decimals, place details = description ≤ 300 chars + image only). "One day in Porto, 2 museums + lunch + walking route": 17,144 → 13,205 tokens (−23%), 5 LLM rounds
 - [x] Prompt rules: say when a place can't be found (model silently used a neighbour's coordinates); no facts from memory (it added metro times). `AgentPrompts.System()` is now a raw string literal with sections Scope / Tools and facts / Places that can't be found / Behaviour. Tested: "One day in Xyzzyville" → not found, 2 rounds, 3,009 tokens; "Half a day in Porto … by metro" → no invented metro data, 4 rounds, 9,094 tokens; "Weather in Vilnius this weekend" OK
 - [x] Scope: only trip planning; off-topic requests get "I can only help with planning trips." and no tool calls (`Services/Agent/AgentPrompts.cs`, tested incl. a jailbreak attempt)
-- [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool
+- [ ] Named landmarks: geocode finds cities, not POIs ("Livraria Lello" → Senegal; 27k tokens of searching). Check in B6; if it matters, add a `find_place` tool → now done as part of **B7**
 - [x] Final answer must be JSON – `GetResponseAsync<AgentPlan>` (schema sent as response format, tool loop still runs). Own output DTOs in `DTOs/Agent/AgentPlan.cs` (`AgentPlan` / `AgentDay` / `AgentStop`, no Id/Order, `StartTime` as `"HH:mm"` string – the schema for `TimeOnly` is `format: time`, so Gemini wrote `"09:30:00Z"`, which `TimeOnly` can't parse). Porto test: 5 rounds, 15,104 tokens. Seen: stops in a zigzag order (lunch next to the first museum but visited last), route summary not in the output – check in B6
 - [x] Validate the output; retry or fail clearly if it is malformed – `Services/Agent/AgentPlanConverter.cs`: `Validate` collects all problems (past/unordered dates, HH:mm times, overlapping stops, coordinates, lengths), `ToDays` maps to `DayDto` / `StopDto` (`Order` from list position, `Id` null). `TripAgent` uses `TryGetResult`; on bad JSON or validation errors it sends the problems back once (`MaxCorrections = 1`, earlier tool results stay in the conversation), then throws `AgentOutputException` → 502 "Invalid AI plan". Returns `AgentRunResult` (Message, Days, Conversation, Usage summed over attempts). Tested: Porto plan OK (15,122 tokens); "last Monday" → rejected on attempt 1 as expected
 - [x] Retest (2026-11-18, after Gemini's 503s): "Write me a poem" → refusal, 0 tool calls, 1 round, 1,649 tokens (was 3,274 with a geocode call); "One day in Porto last Monday" → refuses past dates up front, 1 round, 1,667 tokens – so the correction path has been seen rejecting but not yet completing a fix; cover it in B6
@@ -118,13 +128,23 @@ Each service: interface + implementation + small result DTOs + an endpoint testa
   - [x] Step 21: LLM provider `Anthropic` (official `Anthropic` NuGet 13.13.0, `AsIChatClient(model, defaultMaxOutputTokens: 8000)`), model `claude-haiku-5-5`; Gemini still selectable in config. Anthropic rate-limit / overloaded / 5xx → 503, other API errors → 502 in `GlobalExceptionHandler`. Tested 2026-11-24: trip 6 "Add a viewpoint in the afternoon" → one `search_places` call, museum 10:00 + lunch 12:30 kept unchanged (names, times, coordinates, weather), viewpoint added at 15:00 with a note, same trip id
   - [ ] Still to run on Claude: off-topic replan ("Write me a poem" → `trip: null`), one Porto generate (rounds / tokens vs Gemini's 12,020); then PR `replan-handling` → main
 
-### B6. Test set (paused 2026-11-24 – continue after the frontend, branch `agent-test-set`)
+### B6. Test set (paused 2026-11-24; steps 23–26 not planned for now – 2026-12-05)
 > Decided: generate flow only; automatic C# checks (no LLM judge); xUnit project `backend/TripPlanner.Tests`. Normal unit tests run on every `dotnet test`; eval tests are tagged `[Trait("Category", "Eval")]` and run only with `dotnet test --filter Category=Eval`. Eval entry point: `GET /api/llm/tools` (real agent, saves nothing; keep it, dev only). Cost on Haiku ≈ $0.002 per prompt.
 - [x] Step 22: test project (`net10.0` + `RollForward=Major` – this Mac has only the .NET 9 / 11 runtimes; EF Core Relational 10.0.12 pinned to avoid version-conflict warnings) + 5 unit tests for `AgentPlanConverter.Validate` (valid plan, past date, 3 bad times). File name typo: `AgentPlanCoverterTests.cs`
 - [ ] Step 23: first eval test (one real prompt, `[Trait("Category", "Eval")]`)
 - [ ] Step 24: the user writes 3–5 realistic, messy prompts + what a good result looks like; Claude adds ~12–15 (zigzag, late lunch, landmarks like "Livraria Lello", off-topic, past dates, unknown place, 30-day limit, non-English) → `prompts.json`, user reviews the list before any run
 - [ ] Step 25: checks – plan / no plan as expected, city, day count, no tools for off-topic, lunch 11:30–14:30, zigzag (route length vs best order), notes / costs filled, tokens + rounds; summary line (passed / total, avg tokens)
 - [ ] Step 26: baseline run on `claude-haiku-5-5`, then fix the worst problems one at a time and rerun
+
+### B7. Better places – model suggests, tools verify (branch `llm-suggested-places`, started 2026-12-05)
+> **Why:** plans felt random and boring next to ChatGPT's. Cause: the prompt forbids the model's own knowledge ("use only places returned by search_places"), and `search_places` returns the **nearest** 10 places to the city centre (`bias=proximity`, OSM data has no ratings), so "museum" = "closest museum", not "best museum". The model has nothing to judge quality with.
+> **Fix:** the model picks places it knows fit the request (including "I live here, skip the famous ones"); every pick is checked with a new `find_place` tool, which gives real coordinates or nothing. Coordinates still come only from tools, so there are still no made-up places. `search_places` stays for "something nearby" (lunch, café, bar next to a stop).
+- [ ] Step 27: `IGeocodingService.FindPlaceAsync(name, nearLat, nearLon)` – Geoapify `v1/geocode/search?text=<name>&filter=circle:<lon>,<lat>,20000&bias=proximity:<lon>,<lat>&limit=3&format=json` (no `type=city`); small DTO `FoundPlaceDto(Name, Address, Latitude, Longitude, ResultType)` (Geoapify `name`, `formatted`, `result_type`); cache key `findplace:<name>:<lat F2>:<lon F2>`
+- [ ] Step 28: tool `find_place(name, cityLatitude, cityLongitude, category)` in `TripPlannerTools` → returns a `PlaceSummary` (same shape as `search_places`) or `null`. Guard against wrong matches: Geoapify always returns *something* (a street, the city) → accept only POI-like `result_type` (`amenity`, `building`), else null. Put that check in a small static method so it can be unit-tested. Progress text in `AgentProgressMessages` ("Checking {name}…")
+- [ ] Step 29: prompt (`AgentPrompts.System`): new section "Choosing places" – suggest places you know that match the user's interests (prefer lesser-known ones when the user is a local or asks for it), verify **all** with `find_place` in one step, drop any that return null, use `search_places` for food / drinks near the chosen stops. Clarify the "no facts from memory" rule: choosing *which* places is allowed, inventing hours / prices / coordinates is not. Update "Use only places returned by search_places" (Output + Changing an existing plan) and the `AgentPlan.cs` name description → "find_place or search_places"
+- [ ] Step 30: unit tests for the result filter (POI accepted; street / city / nothing → null)
+- [ ] Step 31: manual comparison – the user's own city with the same prompt given to ChatGPT; "Livraria Lello, Porto" (old landmark problem); "Write me a poem" still calls no tools; note rounds / tokens (earlier Porto run ≈ 12k)
+- [ ] PR `llm-suggested-places` → main, then `./deploy.sh` on the Pi
 
 ---
 
@@ -141,12 +161,14 @@ Steps C1–C4 only need what already exists.
 
 - [x] **C4.** Trip view: Leaflet map with numbered markers + day-by-day timeline – branch `frontend-trip-view` (2026-12-01). `/trips/:id` (`TripPage`); trip cards link there and `NewTripPage` goes there after create. `components/TripMap`: `leaflet` + `react-leaflet` v5, OSM tiles, numbered `divIcon` markers (no default marker images → no Vite icon bug), colour per day from shared `dayColors.js`, dashed straight `Polyline` per day (real routes in C5), `bounds` fit to all stops (`maxZoom` 15), city centre when empty, `isolation: isolate` so the map scrolls under the sticky header. `components/DayTimeline`: day dot + date + weather, stops numbered like the map, time · duration, category pill, cost in `localCurrency`, note. Two columns from 960px. Header: city · `formatDates` range (shared `formatDates.js`) · day count. Gotcha: backend `Day.Order` is 1-based → show the list position, not `order + 1`
 
-> **2026-12-04: hosting (Phase E) comes first now – see Phase E.** The note below applies after it.
+> **2026-12-05: order changed – see "▶ Remaining work" at the top (B7 → C4.5 + C4.6 → design polish).** Older notes below.
+>
+> **Next session starts here (2026-12-04, end of session):** the app is live on the Pi (https://tripplanner.tail3e2db2.ts.net, S1–S4 done; commands in `SERVER.md`). Continue with **S5** in Phase E: Anthropic monthly spend limit (if not set yet) → per-user rate limit on generate / replan (new small branch) → optional nightly `pg_dump` backup via cron. After S5: back to `frontend-place-info` (C4.5 + C4.6), then C5 – the older note below.
 >
 > **Next session starts here (2026-12-01, later):** PR `frontend-generate` (C6 + C7) → main (if not merged yet), then new branch `frontend-place-info` for **C4.5 + C4.6** from main. Order (user's decision, 2026-12-01): ~~C6~~ → ~~C7~~ (done together on `frontend-generate`) → C4.5 + C4.6 → C5. Goal: finish the frontend fast with simple, easy-to-follow code. C5 is last and simplified: no drag-and-drop library, just buttons (remove stop, move up / down, "move to day" select) → `PUT /api/trips/{id}`; drag-and-drop only if time is left.
 - [ ] **C4.5.** Place info on the trip page (idea from the user, 2026-12-01): click a stop in the timeline → `GET /api/places/details?name=&lat=&lon=` (already built: Wikipedia → `PlaceDetailsDto` title, description, imageUrl, pageUrl; 404 when no article) → the stop card opens with photo, short description and "Read on Wikipedia" link; answers kept in state so a second click doesn't refetch. Small; next branch `frontend-place-info`
 - [ ] **C4.6.** Rename a trip (user's request, 2026-12-01): edit the title on the trip page (click the title or a ✎ button → text field, Enter / Save, Esc / Cancel). No backend change needed: `PUT /api/trips/{id}` takes `UpdateTripRequest(Title, Days)` → send the new title with the trip's current `days` unchanged; replace the page's trip with the answer. Small; same branch as C4.5
-- [ ] **C5.** Manual editing: drag stops between days, reorder, add, remove → `PUT /api/trips/{id}`; routes redraw
+- [ ] **C5.** (not planned for now – 2026-12-05) Manual editing: drag stops between days, reorder, add, remove → `PUT /api/trips/{id}`; routes redraw
 - [x] **C6.** Prompt page → `/generate` with live progress – branch `frontend-generate` (2026-12-01). `api.js` `streamRequest`: `fetch` POST + `TextDecoderStream` reader, splits on blank lines, keeps a half-received event in a buffer; JSON errors (400/404) before the stream, then `progress` / `result` / `error` events; exports `generateTrip`, `replanTrip`. `HomePage`: prompt → `generateTrip` → opens `/trips/{id}`; agent's reply shown when `trip` is null (off-topic prompt); error text; box and button disabled while working. `components/ProgressSteps`: done steps ✓, current one pulses (`prefers-reduced-motion` respected), `aria-live`. Tested by the user: steps arrive one by one through the Vite proxy
 - [x] **C7.** Re-plan chat → `/replan` – same branch as C6 (user's choice). Simplified to one request at a time, not a chat history: `components/ReplanBox` ("Change this trip") on `TripPage` → `replanTrip` with `ProgressSteps`; agent's summary shown; trip replaced in place; `TripMap key={version}` so the map is rebuilt and refits after a replan; box hidden when `startDate` < today (backend returns 400 for started trips). Also fills empty trips made with the form
 
@@ -154,6 +176,9 @@ Steps C1–C4 only need what already exists.
 
 ## Phase D – Polish and extras
 
+- [ ] Small design polish (after C4.5 + C4.6) – only small fixes, no new features
+
+Not planned for now (2026-12-05):
 - [ ] Costs shown in the user's preferred currency; budget summary per day / trip
 - [ ] Seeder with a demo Porto trip
 - [ ] Deployment – see Phase E (self-hosting on the Raspberry Pi is the current idea)
@@ -171,6 +196,11 @@ Steps C1–C4 only need what already exists.
 > - [x] P3. One Docker image: root-level Dockerfile with a Node stage (`npm ci && npm run build`, `VITE_CARTO_KEY` as build arg) → `dist/` copied into the API's `wwwroot`
 > - [x] P4. `docker-compose.prod.yml` (= E2) + `deploy.sh` (`git pull` + `docker compose -f docker-compose.prod.yml up -d --build`); README section "Running on a server"
 > - Gotcha found: Vite 8's Lightning CSS minifier keeps only the last of `backdrop-filter` / `-webkit-backdrop-filter` → write only the unprefixed one, the build adds the prefix
+> - `pi-hosting` merged 2026-12-04.
+>
+> **The Pi:** Pi 5, 4 GB RAM, SD card only, home Wi-Fi, headless (SSH only), Raspberry Pi OS 64-bit (aarch64) already installed, user `zigmas`. No Tailscale account yet.
+> **Pi setup steps:** ~~S1 update + Docker + git~~ (done 2026-12-04: Debian 13 trixie, 2 GB swap, 24 GB free, Docker + Compose v5.8.1, git) → ~~S2 Tailscale (account, Pi + Mac, Tailscale SSH)~~ (done: machine name `tripplanner`, `ssh zigmas@tripplanner`) → ~~S3 clone + `.env` + `./deploy.sh`~~ (done 2026-12-04: deploy key, app healthy on the Pi) → ~~S4 Funnel (HTTPS on, `tailscale funnel --bg 8080`)~~ (done 2026-12-04, tested from a phone on mobile data) → S5 protect: Anthropic spending limit, rate limit branch, optional nightly `pg_dump`
+> **Live at https://tripplanner.tail3e2db2.ts.net** (Pi + Tailscale Funnel). Update: `ssh zigmas@tripplanner` → `cd ~/TripPlanner && ./deploy.sh`. Maintenance commands: `SERVER.md`.
 > - Then on the Pi: Docker, clone, `.env`, `./deploy.sh`, Tailscale Funnel → port 8080
 > - Before making the repo public: check git history for committed keys (`.env` is ignored, `devpassword` is dev-only)
 
@@ -218,3 +248,4 @@ Run the whole app on the user's Raspberry Pi so classmates can use it, and keep 
 5. **C5 → C7** (editing, generation, re-planning in the UI)
 6. **D** (polish)
 7. **E** (hosting on the Raspberry Pi – moved forward, started 2026-12-04)
+8. **2026-12-05:** B7 → C4.5 + C4.6 → small design polish (see "▶ Remaining work")

@@ -32,3 +32,5 @@ Needs Docker and a `.env` in the repo root with `GEOAPIFY_API_KEY`, `OPENROUTESE
 
 Pulls the latest `main`, builds one image (React app + API) and starts it with PostgreSQL on http://localhost:8080. Run it again to update; logins and data are kept.
 Logs: `docker compose -f docker-compose.prod.yml logs -f api`
+
+Pi setup, maintenance commands and backups: see [SERVER.md](SERVER.md).
