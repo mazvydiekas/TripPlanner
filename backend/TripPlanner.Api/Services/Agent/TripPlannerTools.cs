@@ -68,6 +68,30 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
             .ToList();
     }
 
+    [Description("Checks that a specific place you want to suggest (museum, landmark, park, restaurant...) really exists " +
+                 "near the trip's city and returns its exact name, address and coordinates. " +
+                 "Returns null when it can't be found – then try once with its official or local-language name " +
+                 "(e.g. 'Museu de Serralves' instead of 'Serralves'), otherwise drop the place.")]
+    public async Task<PlaceSummary?> FindPlace(
+        [Description("Name of the place, e.g. 'Livraria Lello'")] string name,
+        [Description("Latitude of the trip's city, from geocode")] double cityLatitude,
+        [Description("Longitude of the trip's city, from geocode")] double cityLongitude,
+        [Description("Kind of place; becomes the stop's category")] StopCategory category,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Place name is required.");
+
+        var results = await geocoding.FindPlaceAsync(name.Trim(), cityLatitude, cityLongitude, ct);
+        var place = FirstRealPlace(results);
+        if (place is null)
+            return null;
+
+        // Same shape as search_places, so the rest of the agent treats both the same way
+        return new PlaceSummary(place.Name, place.Address, category,
+            Round(place.Latitude), Round(place.Longitude), DistanceMeters: null);
+    }
+
     [Description("Gets the daily weather forecast (summary, min/max temperature in °C, chance of rain) for a place and date range. " +
                  "Forecasts exist only for about the next 15 days; later days come back with hasForecast = false – " +
                  "then tell the user there is no forecast yet, never invent weather.")]
@@ -136,6 +160,13 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
         return new PlaceDetailsSummary(Shorten(details.Description, MaxDescriptionChars), details.ImageUrl);
     }
 
+    // Geoapify always returns *something*: when it can't find the place itself it falls back to
+    // the neighbourhood, street or city ("Serralves" → suburb). Only amenity / building is the place.
+    private static readonly HashSet<string> RealPlaceTypes = ["amenity", "building"];
+
+    public static FoundPlaceDto? FirstRealPlace(IEnumerable<FoundPlaceDto> results) =>
+        results.FirstOrDefault(r => RealPlaceTypes.Contains(r.ResultType));
+
     // 5 decimals ≈ 1 m – more precision is just extra tokens
     private static double Round(double coordinate) => Math.Round(coordinate, 5);
 
@@ -174,6 +205,7 @@ public class TripPlannerTools(IGeocodingService geocoding, IPlacesService places
     [
         AIFunctionFactory.Create(Geocode, "geocode"),
         AIFunctionFactory.Create(SearchPlaces, "search_places"),
+        AIFunctionFactory.Create(FindPlace, "find_place"),
         AIFunctionFactory.Create(GetWeather, "get_weather"),
         AIFunctionFactory.Create(GetRoute, "get_route"),
         AIFunctionFactory.Create(GetPlaceDetails, "get_place_details"),
