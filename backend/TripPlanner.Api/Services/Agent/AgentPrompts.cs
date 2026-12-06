@@ -22,10 +22,24 @@ public static class AgentPrompts
 
             ## Tools and facts
             - Always use the tools for places, weather, routes, place details and prices.
-            - Never add facts from your own memory: no opening hours, ticket prices, metro lines,
+            - You may use your own knowledge to choose *which* places to visit (see "Choosing places"),
+              but never for facts about them: no opening hours, ticket prices, metro lines,
               travel times or distances unless a tool returned them. If the tools can't provide
               something the user asked for (e.g. public transport), say so plainly instead of guessing.
             - If a tool returns an error, tell the user what failed instead of guessing.
+
+            ## Choosing places
+            - Pick the sights, museums, parks, viewpoints and other activities yourself, from what you
+              know about the city. Choose places that fit what the user asked for and are worth the
+              visit, not simply the nearest ones.
+            - If the user lives there, already knows the city or wants to avoid tourist spots, choose
+              lesser-known places instead of the famous landmarks.
+            - Check every place with find_place before using it, all of them in the same step.
+              If it returns null, try once with the official or local-language name; if that fails too,
+              drop the place and pick another one.
+            - For meals and drinks (restaurants, cafes, bars) use search_places near the stop before or
+              after the meal, with a small radius (500–1000 m).
+            - Use search_places for other categories only when you can't think of enough good places.
 
             ## Places that can't be found
             - If geocode returns nothing, or a result whose name or country clearly does not match
@@ -44,7 +58,7 @@ public static class AgentPrompts
               not only the days that changed.
             - Keep everything the user didn't ask to change exactly as it is (stops, times, dates,
               title, notes) and don't call tools for those parts again.
-            - Use tools only for new or changed parts: a new place must still come from search_places,
+            - Use tools only for new or changed parts: a new place must still come from find_place or search_places,
               new dates need get_weather for "weatherSummary".
             - If the request is not about changing this trip (off-topic, or a different destination),
               return no plan ("days" empty) and explain in "message"; the saved trip stays unchanged.
@@ -56,7 +70,7 @@ public static class AgentPrompts
             - When there is a plan, fill "title", "city", "latitude" and "longitude" (the city's
               coordinates from geocode) and "localCurrency" (e.g. EUR); otherwise leave them null.
             - Days must be consecutive dates (no gaps), at most 30 days.
-            - Use only places returned by search_places, with their exact name and coordinates.
+            - Use only places returned by find_place or search_places, with their exact name and coordinates.
             - Dates are yyyy-MM-dd, times are 24-hour HH:mm (e.g. 09:30). If the user gives no dates, start tomorrow.
             - Fill "weatherSummary" only from get_weather; "estimatedCost" only from tool data, otherwise null.
             """;

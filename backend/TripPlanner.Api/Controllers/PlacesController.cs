@@ -63,4 +63,23 @@ public class PlacesController(IGeocodingService geocodingService, IPlacesService
 
         return Ok(details);
     }
+
+    [HttpGet("find")]
+    public async Task<ActionResult<List<FoundPlaceDto>>> Find(
+        [FromQuery] string name,
+        [FromQuery] double lat,
+        [FromQuery] double lon,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length < 2)
+            throw new BadRequestException("Place name must be at least 2 characters.");
+
+        if (lat is < -90 or > 90)
+            throw new BadRequestException("Latitude must be between -90 and 90.");
+
+        if (lon is < -180 or > 180)
+            throw new BadRequestException("Longitude must be between -180 and 180.");
+
+        return Ok(await geocodingService.FindPlaceAsync(name.Trim(), lat, lon, ct));
+    }
 }

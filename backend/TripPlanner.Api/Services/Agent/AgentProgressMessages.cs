@@ -14,6 +14,7 @@ public static class AgentProgressMessages
     {
         "geocode" => $"Finding {Arg(args, "text") ?? "the city"}…",
         "search_places" => $"Searching {(Arg(args, "category")?.ToLowerInvariant() ?? "places")} nearby…",
+        "find_place" => $"Checking {Arg(args, "name") ?? "a place"}…",
         "get_weather" => "Checking the weather…",
         "get_route" => "Calculating routes…",
         "get_place_details" => $"Looking up {Arg(args, "name") ?? "place details"}…",
