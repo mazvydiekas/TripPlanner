@@ -1,0 +1,45 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Moved here from TripPage.module.css */
+.title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+/* Small see-through icon button; the global button style is a cream block */
+.edit {
+  padding: 2px 8px;
+  background: none;
+  color: var(--cream);
+  font-size: 1.2rem;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.edit:hover,
+.edit:focus-visible {
+  opacity: 1;
+}
+
+/* Field + Save + Cancel in one row, wrapping on phones */
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.input {
+  flex: 1 1 260px;
+  font-family: var(--font-display);   /* same font as the title it replaces */
+  font-size: 1.5rem;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+}
