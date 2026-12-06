@@ -119,3 +119,21 @@
   font-size: 0.9rem;
   opacity: 0.85;
 }
+/* Looks like a small link, not a big button */
+.more {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.more:hover {
+  opacity: 1;
+}
