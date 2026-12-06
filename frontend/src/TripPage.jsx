@@ -4,6 +4,7 @@ import { deleteTrip, getTrip } from './api'
 import TripMap from './components/TripMap'
 import DayTimeline from './components/DayTimeline'
 import ReplanBox from './components/ReplanBox'
+import TripTitle from './components/TripTitle'
 import { dayColor } from './dayColors'
 import { formatDates } from './formatDates'
 import styles from './TripPage.module.css'
@@ -74,7 +75,7 @@ function TripPage() {
 
       <header className={styles.top}>
         <div>
-          <h1 className={styles.title}>{trip.title}</h1>
+          <TripTitle trip={trip} onRenamed={setTrip} />
           <p className={styles.meta}>
             {trip.city} · {formatDates(trip.startDate, trip.endDate)} · {trip.days.length} {trip.days.length === 1 ? 'day' : 'days'}
           </p>

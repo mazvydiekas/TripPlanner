@@ -18,6 +18,23 @@ public class PlaceDetailsService(
 
     private static readonly TimeSpan CacheDuration = TimeSpan.FromDays(7);
 
+    // Stop names come from OpenStreetMap ("Livraria Lello e Irmão") and rarely match a Wikipedia
+    // title exactly, so search for an article with this name within 1 km of the place instead.
+    // A restaurant without an article gets no hits instead of a random one.
+    private async Task<string?> FindArticleTitleAsync(string name, double lat, double lon, CancellationToken ct)
+    {
+        // "Ponte Luiz I (tabuleiro superior)" → "Ponte Luiz I": the part in brackets is rarely in the article
+        var cut = name.IndexOf('(');
+        var text = (cut > 0 ? name[..cut] : name).Trim();
+
+        // Invariant culture keeps "." in the coordinates; nearcoord limits the search to 1 km around the place
+        var search = string.Create(CultureInfo.InvariantCulture, $"{text} nearcoord:1km,{lat:F4},{lon:F4}");
+        var url = $"w/api.php?action=query&list=search&srlimit=1&format=json&srsearch={Uri.EscapeDataString(search)}";
+
+        var response = await http.GetFromJsonAsync<WikiSearchResponse>(url, ct);
+        return response?.Query?.Search?.FirstOrDefault()?.Title;
+    }
+
     public async Task<PlaceDetailsDto?> GetDetailsAsync(
         string name, double lat, double lon, CancellationToken ct = default)
     {
@@ -30,8 +47,12 @@ public class PlaceDetailsService(
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
             logger.LogInformation("Place details cache miss for {Name}, calling Wikipedia", name);
 
+            var articleTitle = await FindArticleTitleAsync(name, lat, lon, ct);
+            if (articleTitle is null)
+                return null;
+
             // Wikipedia titles use underscores; escaping handles names like "Café Majestic"
-            var title = Uri.EscapeDataString(name.Replace(' ', '_'));
+            var title = Uri.EscapeDataString(articleTitle.Replace(' ', '_'));
 
             WikiSummary? summary;
             try
@@ -83,4 +104,10 @@ public class PlaceDetailsService(
     private record WikiContentUrls(WikiPageUrl Desktop);
 
     private record WikiPageUrl(string Page);
+
+    private record WikiSearchResponse(WikiSearchQuery? Query);
+
+    private record WikiSearchQuery(List<WikiSearchHit>? Search);
+
+    private record WikiSearchHit(string Title);
 }
