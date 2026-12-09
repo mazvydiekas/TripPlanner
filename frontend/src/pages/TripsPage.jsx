@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { getTrips } from './utils/api'
-import { useAuth } from './auth/AuthContext'
-import styles from './styles/TripsPage.module.css'
-import { formatDates } from './utils/formatDates'
+import { getTrips } from '../utils/api'
+import { useAuth } from '../auth/AuthContext'
+import styles from '../styles/TripsPage.module.css'
+import { formatDates } from '../utils/formatDates'
 
 function TripsPage() {
   const { user } = useAuth()
