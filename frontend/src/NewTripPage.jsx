@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { createTrip } from './api'
+import { createTrip } from './utils/api'
 import CitySearch from './components/CitySearch'
 import styles from './NewTripPage.module.css'
 

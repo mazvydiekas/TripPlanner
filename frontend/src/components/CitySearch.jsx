@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { geocode } from '../api'
+import { geocode } from '../utils/api'
 import styles from './CitySearch.module.css'
 
 // Text field that searches cities while you type and lists the matches below it.

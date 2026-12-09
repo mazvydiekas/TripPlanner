@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getPlaceDetails } from '../api'
+import { getPlaceDetails } from '../utils/api'
 import styles from './PlaceInfo.module.css'
 
 // Answers kept while the app is open, so opening the same place again doesn't call the API.

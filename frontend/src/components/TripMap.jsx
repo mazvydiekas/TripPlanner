@@ -1,7 +1,7 @@
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { dayColor } from '../dayColors'
+import { dayColor } from '../utils/dayColors'
 import styles from './TripMap.module.css'
 
 // Numbered marker in its day's colour

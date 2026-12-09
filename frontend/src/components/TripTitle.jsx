@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { updateTrip } from '../api'
+import { updateTrip } from '../utils/api'
 import styles from './TripTitle.module.css'
 
 // The trip's title with a ✎ button that turns it into a text field.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { replanTrip } from '../api'
+import { replanTrip } from '../utils/api'
 import ProgressSteps from './ProgressSteps'
 import styles from './ReplanBox.module.css'
 

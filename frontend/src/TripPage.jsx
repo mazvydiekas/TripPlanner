@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { deleteTrip, getTrip } from './api'
+import { deleteTrip, getTrip } from './utils/api'
 import TripMap from './components/TripMap'
 import DayTimeline from './components/DayTimeline'
 import ReplanBox from './components/ReplanBox'
 import TripTitle from './components/TripTitle'
-import { dayColor } from './dayColors'
-import { formatDates } from './formatDates'
+import { dayColor } from './utils/dayColors'
+import { formatDates } from './utils/formatDates'
 import styles from './TripPage.module.css'
 
 function TripPage() {
