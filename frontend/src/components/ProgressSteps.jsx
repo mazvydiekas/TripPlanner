@@ -1,4 +1,4 @@
-import styles from './ProgressSteps.module.css'
+import styles from '../styles/ProgressSteps.module.css'
 
 // Three dots that jump one after another, shown on the step happening now
 function Dots() {

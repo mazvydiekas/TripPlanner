@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { createTrip } from './utils/api'
 import CitySearch from './components/CitySearch'
-import styles from './NewTripPage.module.css'
+import styles from './styles/NewTripPage.module.css'
 
 const MAX_DAYS = 30   // same limit as TripService.MaxTripDays in the backend
 

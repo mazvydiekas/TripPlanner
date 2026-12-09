@@ -1,4 +1,4 @@
-import styles from './DayTimeline.module.css'
+import styles from '../styles/DayTimeline.module.css'
 import { useState } from 'react'
 import PlaceInfo from './PlaceInfo'
 

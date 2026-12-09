@@ -7,7 +7,7 @@ import ReplanBox from './components/ReplanBox'
 import TripTitle from './components/TripTitle'
 import { dayColor } from './utils/dayColors'
 import { formatDates } from './utils/formatDates'
-import styles from './TripPage.module.css'
+import styles from './styles/TripPage.module.css'
 
 function TripPage() {
   const { id } = useParams()                 // "/trips/7" → id = "7"

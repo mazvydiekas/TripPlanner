@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { updateTrip } from '../utils/api'
-import styles from './TripTitle.module.css'
+import styles from '../styles/TripTitle.module.css'
 
 // The trip's title with a ✎ button that turns it into a text field.
 // Enter / Save saves, Esc / Cancel goes back without saving.

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
-import styles from './AppLayout.module.css'
+import styles from '../styles/AppLayout.module.css'
 
 // Frame for every logged-in page: header on top, the page itself where <Outlet /> is.
 // Used in App.jsx as a layout route (a route without a path) inside ProtectedRoute.

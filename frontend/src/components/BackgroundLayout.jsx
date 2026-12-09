@@ -1,6 +1,6 @@
 import { useAuth } from '../auth/AuthContext'
 import { cities } from '../data/cities'
-import styles from './BackgroundLayout.module.css'
+import styles from '../styles/BackgroundLayout.module.css'
 
 // Shared background for the app: starry wallpaper (on <body>, see index.css),
 // a dark band with city photos scrolling right → left, and the page content on top.

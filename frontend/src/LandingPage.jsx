@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import styles from './LandingPage.module.css'
+import styles from './styles/LandingPage.module.css'
 
 // What a visitor who isn't logged in sees at "/".
 // Logged-in users never get here: "/" sits inside GuestRoute, which sends them to /trips.
