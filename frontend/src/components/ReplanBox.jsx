@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { replanTrip } from '../api'
+import { replanTrip } from '../utils/api'
 import ProgressSteps from './ProgressSteps'
-import styles from './ReplanBox.module.css'
+import styles from '../styles/ReplanBox.module.css'
 
 // "Change this trip" box: sends the request to the agent and hands the new trip to the page
 function ReplanBox({ tripId, onReplanned }) {

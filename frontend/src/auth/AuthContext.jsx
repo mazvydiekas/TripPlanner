@@ -2,7 +2,7 @@
 // no need to pass the user as props
 
 import { createContext, useContext, useEffect, useState } from 'react'
-import * as api from '../api'
+import * as api from '../utils/api'
 
 const AuthContext = createContext(null) // chanell for data
 

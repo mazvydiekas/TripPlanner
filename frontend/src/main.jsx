@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/karla'
-import './index.css'
+import './styles/index.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

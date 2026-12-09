@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from './auth/AuthContext'
+import { useAuth } from '../auth/AuthContext'
 
 const emptyForm = { firstName: '', lastName: '', username: '', password: '' }
 

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { generateTrip } from './api'
-import ProgressSteps from './components/ProgressSteps'
-import styles from './HomePage.module.css'
+import { generateTrip } from '../utils/api'
+import ProgressSteps from '../components/ProgressSteps'
+import styles from '../styles/HomePage.module.css'
 
 // Clicking one fills the prompt box, so new users see what kind of text works
 const examples = [

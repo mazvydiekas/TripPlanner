@@ -3,12 +3,12 @@ import { useAuth } from './auth/AuthContext'
 import { GuestRoute, ProtectedRoute } from './auth/RouteGuards'
 import AppLayout from './components/AppLayout'
 import BackgroundLayout from './components/BackgroundLayout'
-import AuthPage from './AuthPage'
-import TripsPage from './TripsPage'
-import LandingPage from './LandingPage'
-import HomePage from './HomePage'
-import NewTripPage from './NewTripPage'
-import TripPage from './TripPage'
+import AuthPage from './pages/AuthPage'
+import TripsPage from './pages/TripsPage'
+import LandingPage from './pages/LandingPage'
+import HomePage from './pages/HomePage'
+import NewTripPage from './pages/NewTripPage'
+import TripPage from './pages/TripPage'
 
 function App() {
   const { loading } = useAuth()
