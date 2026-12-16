@@ -22,22 +22,27 @@ React ──► Controller ──► Service ──► Repository ──► Data
   `Models/` (User → Trip → Day → Stop, enums, `TripPreferences`), `Data/Configurations/*`, `ApplicationDbContext.cs`, migrations, `Repositories/`
   🎯 Draw the database diagram from memory.
 
-- [ ] **Session 3 – Request pipeline: controllers, services, DTOs, auth, errors**
+- [x] **Session 3 – Request pipeline: controllers, services, DTOs, auth, errors**
   `AuthController`, `AuthService` (cookie login), `UsersController`, `UserService`, `UserValidator`, `TripsController`, `TripService` (CRUD part), `DTOs/` + `TripMappings.cs`, `Exceptions/`
   🎯 Trace `GET /api/trips/{id}` from HTTP request to database and back.
 
 - [ ] **Session 4 – External services**
   `GeocodingService`, `PlacesService`, `PlaceDetailsService` (Wikipedia), `WeatherService`, `RoutingService`, `CurrencyService`; shared: `ExternalApiErrorHandler`, `IMemoryCache`, invariant culture, "don't store API data" rule
   🎯 Explain one service fully and what they all have in common.
+  ⏸️ **Come back to:** explained, quiz not done yet.
 
 - [ ] **Session 5 – The AI agent (most important)**
   `TripAgent.cs`, `AgentPrompts.cs`, `TripPlannerTools.cs` (incl. `find_place`), `ProgressAIFunction` + `AgentProgressMessages`, `AgentPlan` + `AgentPlanConverter` (+ its test), `TripService` generate/replan
   🎯 Trace `POST /trips/generate` end to end.
 
+  ⏸️ **Come back to:** explained (part 1: `TripAgent` loops/flow, part 2: prompt, `Validate`, replan, test). Quiz part 1 Q7–10 and all part 2 questions still open.
+
 ## Frontend
 
 - [ ] **Session 6 – Setup, routing, auth, API calls**
   `main.jsx`, `App.jsx`, `AuthContext.jsx` (`useAuth`), `RouteGuards.jsx`, `api.js`, `AuthPage`, `AppLayout`, `BackgroundLayout`
+  ✅ 6.1 Startup · ✅ 6.2 Routing · ✅ 6.3 Auth · ✅ 6.4 Layouts (all quizzed)
+  ⏸️ **Come back to 6.5:** 6.5a `request()` / `errorMessage()` (explained, quiz open) · 6.5b `streamRequest()` (AI progress stream) · 6.5c `AuthPage` (login form)
 
 - [ ] **Session 7 – Pages**
   `LandingPage` → `AuthPage` → `HomePage` (+ `ProgressSteps`) → `NewTripPage` (+ `CitySearch`) → `TripsPage` → `TripPage`
