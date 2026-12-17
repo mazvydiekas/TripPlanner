@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import styles from '../styles/LandingPage.module.css'
 
 // What a visitor who isn't logged in sees at "/".
-// Logged-in users never get here: "/" sits inside GuestRoute, which sends them to /trips.
+// Logged-in users never get here: "/" sits inside GuestRoute, which sends them to /home.
 const features = [
   { title: 'Say it in your own words', text: '"Two days in Porto, museums and good food"' },
   { title: 'Real places and weather', text: 'Places, forecasts and walking routes come from live data' },

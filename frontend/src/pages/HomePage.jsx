@@ -24,7 +24,7 @@ function HomePage() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (tooShort || working) return          // Enter also lands here, so check again
-
+    // before each request - clean up the states 
     setWorking(true)
     setSteps([])
     setReply('')
@@ -32,7 +32,9 @@ function HomePage() {
 
     try {
       const result = await generateTrip(prompt.trim(), (message) =>
-        setSteps((old) => [...old, message])   // add each new step to the list
+        setSteps((old) => [...old, message])   // add each new step to the list, 
+        // if it was only passed as steps, the user will only be seeing the newest message, 
+        // because the steps is [] + message
       )
       if (result.trip) {
         navigate(`/trips/${result.trip.id}`)   // saved → open it
@@ -48,7 +50,7 @@ function HomePage() {
   // Enter sends, Shift+Enter makes a new line
   function handleKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
+      e.preventDefault()                     // to prevent reloading on submit
       e.currentTarget.form.requestSubmit()   // runs handleSubmit, like clicking the button
     }
   }
@@ -86,7 +88,7 @@ function HomePage() {
           <>
             <div className={styles.examples}>
               {examples.map((text) => (
-                <button
+                <button 
                   key={text}
                   type="button"
                   className={`btn-secondary ${styles.example}`}

@@ -8,7 +8,7 @@ export function ProtectedRoute() {
   const location = useLocation()
 
   // Remember where the user wanted to go, so login can send them back there
-  if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} /> // message that user wanted a protected route
 
   return <Outlet />
 }
