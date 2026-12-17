@@ -46,6 +46,9 @@ React ──► Controller ──► Service ──► Repository ──► Data
 
 - [ ] **Session 7 – Pages**
   `LandingPage` → `AuthPage` → `HomePage` (+ `ProgressSteps`) → `NewTripPage` (+ `CitySearch`) → `TripsPage` → `TripPage`
+  ✅ 7.1 LandingPage + TripsPage (load-data pattern) · ✅ 7.2 HomePage + ProgressSteps (both quizzed)
+  🔁 Revise: `useEffect` cleanup (`ignore`), `setSteps(old => [...old, message])` vs `[...steps, message]`, `type="button"` inside a form
+  ⏭️ Next: 7.3 NewTripPage + CitySearch · 7.4 TripPage
 
 - [ ] **Session 8 – Trip page components**
   `DayTimeline`, `PlaceInfo`, `TripMap`, `TripTitle`, `ReplanBox`, `dayColors.js`, `formatDates.js`; React patterns: `useState`, `useEffect` + fetch, loading/error states, CSS modules
@@ -72,6 +75,9 @@ React ──► Controller ──► Service ──► Repository ──► Data
 ### Session 6
 
 ### Session 7
+- Presentation hosting (temporary): frontend runs on localhost, Vite proxy points to the Pi's backend:
+  `API_TARGET=https://tripplanner.tail3e2db2.ts.net npm run dev` (needs `changeOrigin: true` in `vite.config.js`).
+  Backend keys stay in the Pi's `.env`; only `VITE_CARTO_KEY` (map tiles) is read from the local `.env`. Account and trips come from the Pi's database.
 
 ### Session 8
 
